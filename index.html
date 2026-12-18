@@ -115,7 +115,7 @@
   <h2 id="t3">4. Micrófono</h2>
   <div class="medidor" role="meter" aria-label="Volumen del micrófono" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="medidor"><div id="barra"></div></div>
   <div class="prueba">
-    <p class="ayuda"><b>a) Silencio (3 s).</b> Quédate en silencio: mide el ruido de fondo del micrófono.</p>
+    <p class="ayuda"><b>a) Silencio (3 s).</b> Quédate en silencio: mide el ruido de fondo del micrófono. Las voces de la oficina no cuentan como falla.</p>
     <button id="pSilencio" disabled>Medir silencio</button>
     <p class="estado" id="rSilencio" aria-live="polite"></p>
   </div>
@@ -363,7 +363,13 @@ $('pSilencio').addEventListener('click', async () => {
   b.disabled = false; b.textContent = 'Medir silencio otra vez';
   const piso = db(mediana(tramos)), max = Math.max(...tramos);
   if (max < 1e-6) { R.silencio = { estado:'muerto', piso }; marca($('rSilencio'), 'mal', 'El micrófono no entrega ninguna señal (silencio absoluto): está silenciado, dañado o desconectado.'); }
-  else if (piso > -40) { R.silencio = { estado:'ruido', piso }; marca($('rSilencio'), 'mal', `Mucho ruido de fondo (${piso.toFixed(0)} dB) aun en silencio: estática o interferencia. Revisa que no haya ruido en el lugar y repite.`); }
+  else if (piso > -40) {
+    // estática o zumbido del micrófono = nivel parejo; voces de la oficina = suben y bajan
+    const orden = tramos.filter(x => x > 0).sort((x, y) => x - y);
+    const vaiven = db(orden[Math.floor(orden.length * 0.9)]) - db(orden[Math.floor(orden.length * 0.1)]);
+    if (vaiven < 6) { R.silencio = { estado:'ruido', piso }; marca($('rSilencio'), 'mal', `Ruido parejo y constante (${piso.toFixed(0)} dB) aun en silencio: parece estática o zumbido del micrófono.`); }
+    else { R.silencio = { estado:'ambiente', piso }; marca($('rSilencio'), 'aviso', `Se oye el ambiente de la oficina (${piso.toFixed(0)} dB). Es normal: no cuenta como falla.`); }
+  }
   else { R.silencio = { estado:'ok', piso }; marca($('rSilencio'), 'ok', `Ruido de fondo normal (${piso.toFixed(0)} dB).`); }
   actualizar();
 });
@@ -432,7 +438,8 @@ function diagDiadema(add, pend) {
   if (!R.disp) pend.push('detectar diadema');
   if (!R.silencio) pend.push('silencio');
   else if (R.silencio.estado === 'muerto') add('mal', 'Micrófono sin señal.', 'micrófono no capta (sin señal)');
-  else if (R.silencio.estado === 'ruido') add('mal', 'Micrófono con ruido de fondo alto.', 'micrófono con ruido o estática');
+  else if (R.silencio.estado === 'ruido') add('mal', 'Micrófono con estática o zumbido constante.', 'micrófono con estática o zumbido');
+  else if (R.silencio.estado === 'ambiente') add('aviso', 'El micrófono capta el ambiente de la oficina (normal).');
   else add('ok', 'Ruido de fondo normal.');
   if (!R.voz || !R.vozOido) pend.push('voz');
   if (R.voz) { if (R.voz.fallas.length) R.voz.fallas.forEach(f => add('mal', 'Micrófono: ' + f + '.', 'micrófono: ' + f)); else add('ok', 'Micrófono capta bien la voz.'); }
