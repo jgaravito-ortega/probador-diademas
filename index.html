@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Probador de diademas · CX</title>
+<title>Probador de diademas y teclados · CX</title>
 <style>
   :root { --azul:#1F4E78; --ok:#2e7d32; --mal:#c62828; --aviso:#a66300; --gris:#5f6b7a; --fondo:#f4f6f9; }
   * { box-sizing: border-box; }
@@ -11,7 +11,7 @@
   header { background:var(--azul); color:#fff; padding:18px 24px; }
   header h1 { margin:0; font-size:22px; }
   header p { margin:4px 0 0; opacity:.85; font-size:14px; }
-  main { max-width:780px; margin:24px auto; padding:0 16px; display:grid; gap:18px; }
+  main { max-width:900px; margin:24px auto; padding:0 16px; display:grid; gap:18px; }
   section { background:#fff; border-radius:10px; padding:20px 22px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
   h2 { margin:0 0 4px; font-size:18px; }
   .ayuda { color:var(--gris); font-size:14px; margin:0 0 14px; }
@@ -21,58 +21,98 @@
   button.principal { background:var(--azul); color:#fff; }
   button.si { border-color:var(--ok); color:var(--ok); } button.no { border-color:var(--mal); color:var(--mal); }
   button.elegido { color:#fff; } button.si.elegido { background:var(--ok); } button.no.elegido { background:var(--mal); }
+  button.tipo.elegido { background:var(--azul); color:#fff; }
   button:disabled { opacity:.45; cursor:not-allowed; }
-  button:focus-visible, select:focus-visible { outline:3px solid #f0a500; outline-offset:2px; }
-  select { font:inherit; font-size:15px; padding:9px; border-radius:8px; border:1px solid #c3ccd6; min-width:260px; max-width:100%; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid #f0a500; outline-offset:2px; }
+  select, input[type=text], input[type=password] { font:inherit; font-size:15px; padding:9px; border-radius:8px; border:1px solid #c3ccd6; }
+  select { min-width:260px; max-width:100%; }
+  .campo { display:grid; gap:4px; } .campo input { min-width:220px; }
   label { font-size:14px; color:var(--gris); }
   .medidor { height:22px; background:#e6eaf0; border-radius:11px; overflow:hidden; margin:12px 0 4px; }
   .medidor > div { height:100%; width:0; background:linear-gradient(90deg,#43a047,#fbc02d 70%,#e53935); transition:width .06s linear; }
   .estado { font-size:14px; margin:8px 0 0; min-height:20px; }
   .ok { color:var(--ok); } .mal { color:var(--mal); } .aviso { color:var(--aviso); }
   .prueba { border-top:1px solid #e6eaf0; padding-top:12px; margin-top:12px; }
-  .prueba:first-of-type { border-top:0; padding-top:0; margin-top:0; }
-  .tono { display:grid; grid-template-columns: 170px 1fr; gap:8px; align-items:center; margin:8px 0; }
+  .tono { display:grid; grid-template-columns: 190px 1fr; gap:8px; align-items:center; margin:8px 0; }
   ul.res { margin:8px 0 0; padding-left:20px; } ul.res li { margin:5px 0; }
   #veredicto { font-size:20px; font-weight:bold; margin:4px 0 8px; }
   textarea { width:100%; font:inherit; font-size:14px; padding:10px; border-radius:8px; border:1px solid #c3ccd6; min-height:70px; }
   audio { width:100%; margin-top:10px; }
-  @media (max-width:520px){ .tono { grid-template-columns:1fr; } }
+  /* teclado */
+  .teclado { display:grid; gap:5px; margin-top:10px; user-select:none; }
+  .teclado .r { display:flex; gap:5px; flex-wrap:nowrap; }
+  .k { flex:1 0 34px; min-width:34px; height:38px; border:1px solid #c3ccd6; border-radius:6px; background:#f7f9fb;
+       display:flex; align-items:center; justify-content:center; font-size:12px; color:#3a4656; }
+  .k.w15{flex-grow:1.5} .k.w2{flex-grow:2} .k.w25{flex-grow:2.5} .k.w6{flex-grow:6}
+  .k.hecha { background:#c6efce; border-color:#7cc68a; color:#1b5e20; }
+  .k.pegada { background:#f8cbad; border-color:var(--mal); color:var(--mal); font-weight:bold; }
+  .k.abajo { outline:2px solid var(--azul); }
+  .k.faltante { background:#fff3e0; border-color:var(--aviso); }
+  .zona { border:2px dashed #c3ccd6; border-radius:10px; height:170px; display:flex; align-items:center; justify-content:center;
+          text-align:center; color:var(--gris); font-size:15px; padding:10px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .chip { padding:6px 10px; border-radius:16px; background:#e6eaf0; font-size:13px; color:#3a4656; }
+  .chip.hecha { background:#c6efce; color:#1b5e20; } .chip.mal { background:#f8cbad; color:var(--mal); }
+  [hidden] { display:none !important; }
+  @media (max-width:560px){ .tono { grid-template-columns:1fr; } .k { font-size:10px; min-width:24px; flex-basis:24px; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Probador de diademas</h1>
-  <p>Conecta la diadema, sigue los pasos y al final copia el diagnóstico a la hoja «Equipos en oficina».</p>
+  <h1>Probador de diademas y teclados</h1>
+  <p>Prueba cada equipo y guarda el resultado directo en el Sheet «Equipos en oficina».</p>
 </header>
 <main>
 
-<section aria-labelledby="t1">
-  <h2 id="t1">1. Conectar la diadema</h2>
-  <p class="ayuda">Pulsa el botón y permite el micrófono cuando el navegador lo pida. La página busca la diadema sola.</p>
-  <div class="fila"><button class="principal" id="activar">Empezar</button></div>
+<!-- 0. Acceso -->
+<section id="sAcceso" aria-labelledby="t0">
+  <h2 id="t0">Antes de empezar</h2>
+  <p class="ayuda">Escribe tu nombre y el código de acceso que te dieron. Se piden una sola vez.</p>
   <div class="fila">
-    <label for="entrada">Micrófono:</label><select id="entrada" disabled><option>—</option></select>
+    <div class="campo"><label for="probador">Tu nombre</label><input type="text" id="probador" maxlength="60" autocomplete="name"></div>
+    <div class="campo"><label for="codigo">Código de acceso</label><input type="password" id="codigo" maxlength="20" autocomplete="off"></div>
+    <button class="principal" id="entrar">Entrar</button>
   </div>
-  <div class="fila" id="filaSalida" hidden>
-    <label for="salida">Salida de audio:</label><select id="salida"></select>
+  <p class="estado" id="estadoAcceso" aria-live="polite"></p>
+</section>
+
+<div id="app" hidden>
+<section aria-labelledby="tEq">
+  <h2 id="tEq">1. Equipo a probar</h2>
+  <div class="fila" role="group" aria-label="Tipo de equipo">
+    <button class="tipo" data-tipo="Diadema">🎧 Diadema</button>
+    <button class="tipo" data-tipo="Teclado y mouse">⌨️ Teclado y mouse</button>
   </div>
+  <div class="fila">
+    <div class="campo"><label for="marca">Marca / modelo</label><input type="text" id="marca" maxlength="80" placeholder="Ej.: Logitech H390"></div>
+    <div class="campo"><label for="serial">Serial o código (si tiene)</label><input type="text" id="serial" maxlength="60"></div>
+  </div>
+  <p class="ayuda" style="margin:6px 0 0">Probando como <b id="quien"></b> · <button id="salir" style="min-height:0;padding:2px 8px;font-size:13px">cambiar</button></p>
+</section>
+
+<!-- ===== DIADEMA ===== -->
+<div id="pruebaDiadema" hidden>
+<section aria-labelledby="t1">
+  <h2 id="t1">2. Conectar la diadema</h2>
+  <p class="ayuda">Pulsa el botón y permite el micrófono cuando el navegador lo pida. La página busca la diadema sola.</p>
+  <div class="fila"><button class="principal" id="activar">Detectar diadema</button></div>
+  <div class="fila"><label for="entrada">Micrófono:</label><select id="entrada" disabled><option>—</option></select></div>
+  <div class="fila" id="filaSalida" hidden><label for="salida">Salida de audio:</label><select id="salida"></select></div>
   <p class="estado" id="estadoDisp" aria-live="polite"></p>
 </section>
 
 <section aria-labelledby="t2">
-  <h2 id="t2">2. Audio (oídos)</h2>
+  <h2 id="t2">3. Audio (oídos)</h2>
   <p class="ayuda">Ponte la diadema. Pulsa cada tono y responde si lo escuchaste bien <b>solo en ese oído</b>.</p>
   <div class="tono" data-prueba="izq"><button data-lado="-1">◀ Tono oído izquierdo</button>
     <span class="fila"><button class="si" data-r="bien">Se oye bien</button><button class="no" data-r="no">No se oye</button><button class="no" data-r="ruido">Con ruido o cortes</button><button class="no" data-r="otro">Suena en el otro oído</button></span></div>
   <div class="tono" data-prueba="der"><button data-lado="1">Tono oído derecho ▶</button>
     <span class="fila"><button class="si" data-r="bien">Se oye bien</button><button class="no" data-r="no">No se oye</button><button class="no" data-r="ruido">Con ruido o cortes</button><button class="no" data-r="otro">Suena en el otro oído</button></span></div>
-  <p class="estado" id="estadoAudio" aria-live="polite"></p>
 </section>
 
 <section aria-labelledby="t3">
-  <h2 id="t3">3. Micrófono</h2>
+  <h2 id="t3">4. Micrófono</h2>
   <div class="medidor" role="meter" aria-label="Volumen del micrófono" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="medidor"><div id="barra"></div></div>
-
   <div class="prueba">
     <p class="ayuda"><b>a) Silencio (3 s).</b> Quédate en silencio: mide el ruido de fondo del micrófono.</p>
     <button id="pSilencio" disabled>Medir silencio</button>
@@ -94,28 +134,99 @@
     <p class="estado" id="rCable" aria-live="polite"></p>
   </div>
 </section>
+</div>
 
-<section aria-labelledby="t4">
-  <h2 id="t4">4. Diagnóstico</h2>
+<!-- ===== TECLADO Y MOUSE ===== -->
+<div id="pruebaTeclado" hidden>
+<section aria-labelledby="tk">
+  <h2 id="tk">2. Teclado</h2>
+  <p class="ayuda">Haz clic en «Empezar» y presiona <b>todas las teclas</b>, una por una. Cada tecla que responde se pone verde. Si una se queda marcada en rojo, está pegada.</p>
+  <div class="fila">
+    <button class="principal" id="kEmpezar">Empezar prueba de teclado</button>
+    <label><input type="checkbox" id="kNumpad" checked> Tiene teclado numérico</label>
+    <span id="kConteo" class="ayuda" style="margin:0"></span>
+  </div>
+  <div class="teclado" id="teclado" aria-label="Teclas presionadas"></div>
+  <div class="fila" style="margin-top:12px">
+    <button id="kTerminar" disabled>Terminé de presionar todas</button>
+  </div>
+  <p class="estado" id="rTeclado" aria-live="polite"></p>
+</section>
+
+<section aria-labelledby="tm">
+  <h2 id="tm">3. Mouse</h2>
+  <p class="ayuda">Dentro del recuadro haz: clic izquierdo, clic derecho, clic con la rueda, gira la rueda hacia arriba y hacia abajo, un doble clic y mueve el mouse.</p>
+  <div class="zona" id="zona" tabindex="0">Haz las pruebas del mouse aquí</div>
+  <div class="chips" id="chips"></div>
+  <p class="estado" id="rMouse" aria-live="polite"></p>
+  <div class="fila" id="preguntaMouse">
+    <span>¿El puntero se mueve suave, sin saltos?</span>
+    <button class="si" data-mov="bien">Sí</button><button class="no" data-mov="mal">No, salta o se traba</button>
+  </div>
+  <div class="fila"><button id="mTerminar">Terminé con el mouse</button></div>
+</section>
+</div>
+
+<section id="sDiag" aria-labelledby="t4" hidden>
+  <h2 id="t4">Resultado</h2>
   <p id="veredicto" aria-live="polite">Completa las pruebas.</p>
   <ul class="res" id="lista"></ul>
-  <p class="ayuda" style="margin-top:14px">Texto para pegar en «Falla encontrada»:</p>
-  <textarea id="texto" readonly></textarea>
-  <div class="fila"><button id="copiar">Copiar diagnóstico</button><button id="reiniciar">Probar otra diadema</button></div>
+  <p class="ayuda" style="margin-top:14px">Falla encontrada (se guarda en el Sheet; puedes ajustar el texto):</p>
+  <textarea id="texto" maxlength="500"></textarea>
+  <div class="fila">
+    <button class="principal" id="guardar" disabled>Guardar en el Sheet</button>
+    <button id="reiniciar">Probar otro equipo</button>
+  </div>
+  <p class="estado" id="estadoGuardar" aria-live="polite"></p>
 </section>
+</div>
 
 </main>
 <script>
+const API = 'https://script.google.com/macros/s/AKfycbxluIhqyNLdajsI4kC28GT6SXoR7EXYr6LLmcbd-oeeeJTTi4mqQokszN0S5dTV4Ag2/exec';
 const $ = id => document.getElementById(id);
-let ctx, stream, analizador, animacion, sinkOk = 'setSinkId' in AudioContext.prototype;
+const marca = (el, cls, txt) => { el.className = 'estado ' + cls; el.textContent = txt; };
+let tipo = null, guardado = false;
+
+// ================= ACCESO =================
+async function entrar(nombre, codigo, silencioso) {
+  if (!nombre || !codigo) { marca($('estadoAcceso'), 'mal', 'Escribe tu nombre y el código.'); return; }
+  $('entrar').disabled = true; marca($('estadoAcceso'), '', 'Comprobando…');
+  try {
+    const r = await (await fetch(API + '?codigo=' + encodeURIComponent(codigo))).json();
+    if (!r.ok) throw new Error(r.error || 'Código de acceso incorrecto.');
+    sessionStorage.setItem('probador', nombre); sessionStorage.setItem('codigo', codigo);
+    $('quien').textContent = nombre; $('sAcceso').hidden = true; $('app').hidden = false;
+  } catch (e) {
+    if (!silencioso) marca($('estadoAcceso'), 'mal', e.message === 'Failed to fetch' ? 'Sin conexión con el Sheet. Revisa internet.' : e.message);
+    sessionStorage.removeItem('codigo');
+  }
+  $('entrar').disabled = false;
+}
+$('entrar').addEventListener('click', () => entrar($('probador').value.trim(), $('codigo').value.trim()));
+$('codigo').addEventListener('keydown', e => { if (e.key === 'Enter') $('entrar').click(); });
+$('salir').addEventListener('click', () => { sessionStorage.clear(); location.reload(); });
+if (sessionStorage.getItem('codigo')) { $('probador').value = sessionStorage.getItem('probador'); entrar(sessionStorage.getItem('probador'), sessionStorage.getItem('codigo'), true); }
+
+document.querySelectorAll('[data-tipo]').forEach(b => b.addEventListener('click', () => {
+  tipo = b.dataset.tipo;
+  document.querySelectorAll('[data-tipo]').forEach(x => x.classList.toggle('elegido', x === b));
+  $('pruebaDiadema').hidden = tipo !== 'Diadema';
+  $('pruebaTeclado').hidden = tipo !== 'Teclado y mouse';
+  $('sDiag').hidden = false;
+  if (tipo === 'Teclado y mouse') dibujarTeclado();
+  actualizar();
+}));
+$('marca').addEventListener('input', () => actualizar());
+
+// ================= DIADEMA =================
+let ctx, stream, analizador, animacion, sinkOk = typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
 const R = { disp:null, izq:null, der:null, silencio:null, voz:null, vozOido:null, cable:null, desconexion:false };
 const contexto = () => (ctx ||= new AudioContext());
 const db = x => x > 0 ? 20 * Math.log10(x) : -120;
 const PAREC_DIADEMA = /headset|diadema|auricular|aud[ií]fono|usb|jabra|plantronics|poly|logitech|sennheiser|epos|bluetooth|hands-?free|h\d{3}|cascos?/i;
 const PAREC_PC = /realtek|array|integrad|internal|interno|built-?in|webcam|c[aá]mara|stereo mix|mezcla/i;
-const marca = (el, cls, txt) => { el.className = 'estado ' + cls; el.textContent = txt; };
 
-// ---------- 1. Dispositivos ----------
 async function abrirMic(deviceId) {
   if (stream) stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
   cancelAnimationFrame(animacion);
@@ -131,7 +242,6 @@ async function abrirMic(deviceId) {
   medidor();
   return pista;
 }
-
 async function listar() {
   const todos = await navigator.mediaDevices.enumerateDevices();
   return { ent: todos.filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'),
@@ -168,9 +278,8 @@ async function prepararDispositivos(preferido) {
   ['pSilencio','pVoz','pCable'].forEach(id => $(id).disabled = false);
   actualizar();
 }
-
 $('activar').addEventListener('click', async () => {
-  try { await prepararDispositivos(); $('activar').textContent = 'Reconectar'; }
+  try { await prepararDispositivos(); $('activar').textContent = 'Volver a detectar'; }
   catch (e) {
     marca($('estadoDisp'), 'mal', e.name === 'NotAllowedError'
       ? 'El navegador no dio permiso al micrófono. Pulsa el candado de la barra de direcciones, permite el micrófono y vuelve a intentar.'
@@ -181,17 +290,14 @@ $('activar').addEventListener('click', async () => {
 });
 $('entrada').addEventListener('change', e => prepararDispositivos(e.target.value).catch(err => marca($('estadoDisp'), 'mal', 'No se pudo usar ese micrófono: ' + err.message)));
 $('salida').addEventListener('change', e => ctx && ctx.setSinkId(e.target.value === 'default' ? '' : e.target.value).catch(() => {}));
-navigator.mediaDevices.addEventListener?.('devicechange', async () => {
-  if (!stream) return;
+navigator.mediaDevices?.addEventListener?.('devicechange', async () => {
+  if (!stream || tipo !== 'Diadema') return;
   const { ent } = await listar();
   if (!ent.some(d => d.deviceId === stream.getAudioTracks()[0].getSettings().deviceId)) {
-    R.desconexion = true;
-    marca($('estadoDisp'), 'mal', 'La diadema se desconectó. Si fue al mover el cable: falso contacto.');
-    actualizar();
+    R.desconexion = true; marca($('estadoDisp'), 'mal', 'La diadema se desconectó. Si fue al mover el cable: falso contacto.'); actualizar();
   }
 });
 
-// ---------- 2. Audio ----------
 document.querySelectorAll('[data-lado]').forEach(b => b.addEventListener('click', async () => {
   const c = contexto(); await c.resume();
   const lado = Number(b.dataset.lado);
@@ -206,21 +312,17 @@ document.querySelectorAll('[data-lado]').forEach(b => b.addEventListener('click'
 document.querySelectorAll('[data-prueba] [data-r]').forEach(b => b.addEventListener('click', () => {
   const caja = b.closest('[data-prueba]');
   caja.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('elegido', x === b));
-  R[caja.dataset.prueba] = b.dataset.r;
-  actualizar();
+  R[caja.dataset.prueba] = b.dataset.r; actualizar();
 }));
 
-// ---------- 3. Micrófono: captura y análisis ----------
 function medidor() {
   const datos = new Float32Array(analizador.fftSize);
   analizador.getFloatTimeDomainData(datos);
   const rms = Math.sqrt(datos.reduce((s, v) => s + v * v, 0) / datos.length);
   const nivel = Math.min(100, Math.round(rms * 400));
-  $('barra').style.width = nivel + '%';
-  $('medidor').setAttribute('aria-valuenow', nivel);
+  $('barra').style.width = nivel + '%'; $('medidor').setAttribute('aria-valuenow', nivel);
   animacion = requestAnimationFrame(medidor);
 }
-
 // Toma muestras cada 20 ms durante `ms`; devuelve RMS por tramo y picos
 function capturar(ms, boton, texto) {
   return new Promise(res => {
@@ -232,10 +334,8 @@ function capturar(ms, boton, texto) {
       analizador.getFloatTimeDomainData(buf);
       let s = 0;
       for (const v of buf) { const a = Math.abs(v); s += v * v; if (a > pico) pico = a; if (a > 0.98) recortes++; }
-      muestras += buf.length;
-      tramos.push(Math.sqrt(s / buf.length));
-      const falta = Math.ceil((fin - performance.now()) / 1000);
-      boton.textContent = texto + '… ' + Math.max(falta, 0);
+      muestras += buf.length; tramos.push(Math.sqrt(s / buf.length));
+      boton.textContent = texto + '… ' + Math.max(Math.ceil((fin - performance.now()) / 1000), 0);
       if (performance.now() >= fin) { clearInterval(iv); res({ tramos, pico, recorte: recortes / muestras }); }
     }, 20);
   });
@@ -253,45 +353,38 @@ function cortes(tramos) {
   }
   return n;
 }
-
 $('pSilencio').addEventListener('click', async () => {
   const b = $('pSilencio');
   const { tramos } = await capturar(3000, b, 'Silencio');
   b.disabled = false; b.textContent = 'Medir silencio otra vez';
-  const piso = db(mediana(tramos));
-  const max = Math.max(...tramos);
+  const piso = db(mediana(tramos)), max = Math.max(...tramos);
   if (max < 1e-6) { R.silencio = { estado:'muerto', piso }; marca($('rSilencio'), 'mal', 'El micrófono no entrega ninguna señal (silencio absoluto): está silenciado, dañado o desconectado.'); }
   else if (piso > -40) { R.silencio = { estado:'ruido', piso }; marca($('rSilencio'), 'mal', `Mucho ruido de fondo (${piso.toFixed(0)} dB) aun en silencio: estática o interferencia. Revisa que no haya ruido en el lugar y repite.`); }
   else { R.silencio = { estado:'ok', piso }; marca($('rSilencio'), 'ok', `Ruido de fondo normal (${piso.toFixed(0)} dB).`); }
   actualizar();
 });
-
 $('pVoz').addEventListener('click', async () => {
   const b = $('pVoz');
   const rec = new MediaRecorder(stream), partes = [];
   rec.ondataavailable = e => partes.push(e.data);
   rec.start();
   const { tramos, pico, recorte } = await capturar(6000, b, 'Grabando');
-  rec.stop();
-  await new Promise(r => rec.onstop = r);
+  rec.stop(); await new Promise(r => rec.onstop = r);
   b.disabled = false; b.textContent = 'Grabar voz otra vez';
   const r = $('reproductor');
   r.src = URL.createObjectURL(new Blob(partes, { type: rec.mimeType }));
   r.hidden = false; r.play().catch(() => {});
   $('preguntaVoz').hidden = false;
-
   const piso = R.silencio ? R.silencio.piso : db(Math.min(...tramos.filter(x => x > 0)) || 1e-6);
   const fuertes = tramos.filter(x => db(x) > piso + 12);
   const voz = fuertes.length ? db(mediana(fuertes)) : -120;
-  const nCortes = cortes(tramos);
-  const fallas = [];
-  if (fuertes.length < tramos.length * 0.1) fallas.push(['mal', 'no capta la voz']);
-  else if (voz < -42) fallas.push(['mal', `voz muy baja (${voz.toFixed(0)} dB)`]);
-  if (recorte > 0.003) fallas.push(['mal', 'voz saturada o distorsionada']);
-  if (nCortes >= 2) fallas.push(['mal', `se corta mientras hablas (${nCortes} cortes)`]);
+  const nCortes = cortes(tramos), fallas = [];
+  if (fuertes.length < tramos.length * 0.1) fallas.push('no capta la voz');
+  else if (voz < -42) fallas.push(`voz muy baja (${voz.toFixed(0)} dB)`);
+  if (recorte > 0.003) fallas.push('voz saturada o distorsionada');
+  if (nCortes >= 2) fallas.push(`se corta mientras hablas (${nCortes} cortes)`);
   R.voz = { fallas, voz, pico };
-  marca($('rVoz'), fallas.length ? 'mal' : 'ok', fallas.length
-    ? 'Problemas: ' + fallas.map(f => f[1]).join('; ') + '.'
+  marca($('rVoz'), fallas.length ? 'mal' : 'ok', fallas.length ? 'Problemas: ' + fallas.join('; ') + '.'
     : `Voz captada bien (nivel ${voz.toFixed(0)} dB). Escucha la grabación y responde.`);
   actualizar();
 });
@@ -299,10 +392,8 @@ document.querySelectorAll('[data-voz]').forEach(b => b.addEventListener('click',
   document.querySelectorAll('[data-voz]').forEach(x => x.classList.toggle('elegido', x === b));
   R.vozOido = b.dataset.voz; actualizar();
 }));
-
 $('pCable').addEventListener('click', async () => {
-  const b = $('pCable');
-  const antes = R.desconexion;
+  const b = $('pCable'), antes = R.desconexion;
   const { tramos } = await capturar(8000, b, 'Mueve el cable');
   b.disabled = false; b.textContent = 'Probar cable otra vez';
   const nCortes = cortes(tramos);
@@ -310,10 +401,8 @@ $('pCable').addEventListener('click', async () => {
   let saltos = 0;
   for (let i = 1; i < tramos.length - 1; i++)
     if (tramos[i] > 0.4 && tramos[i] > tramos[i - 1] * 6 && tramos[i] > tramos[i + 1] * 6) saltos++;
-  const desconecto = R.desconexion && !antes;
-  const sinSenal = Math.max(...tramos) < 1e-6;
   const fallas = [];
-  if (desconecto || sinSenal) fallas.push('se desconecta al mover el cable');
+  if ((R.desconexion && !antes) || Math.max(...tramos) < 1e-6) fallas.push('se desconecta al mover el cable');
   if (nCortes >= 2) fallas.push(`el sonido se corta al mover el cable (${nCortes} cortes)`);
   if (saltos >= 3) fallas.push(`chasquidos al mover el cable (${saltos})`);
   R.cable = fallas;
@@ -321,60 +410,199 @@ $('pCable').addEventListener('click', async () => {
   actualizar();
 });
 
-// ---------- 4. Diagnóstico ----------
-function actualizar() {
-  const items = [], fallas = [];
-  const add = (cls, txt, falla) => { items.push([cls, txt]); if (falla) fallas.push(falla); };
+function diagDiadema(add, pend) {
   if (R.disp === 'ninguno') add('mal', 'No se detecta ningún micrófono.', 'no la reconoce el computador (conector o cable)');
-  else if (R.disp === 'pc') add('aviso', 'El micrófono elegido parece el del computador, no el de la diadema.', null);
-  else if (R.disp === 'ok') add('ok', 'La diadema se reconoce en el computador.', null);
+  else if (R.disp === 'pc') add('aviso', 'El micrófono elegido parece el del computador, no el de la diadema.');
+  else if (R.disp === 'ok') add('ok', 'La diadema se reconoce en el computador.');
   if (R.desconexion) add('mal', 'Se desconectó durante la prueba.', 'se desconecta (falso contacto)');
-  const oido = (k, n) => {
-    const v = R[k]; if (!v) return;
-    if (v === 'bien') add('ok', `Oído ${n}: se oye bien.`, null);
+  for (const [k, n] of [['izq', 'izquierdo'], ['der', 'derecho']]) {
+    const v = R[k]; if (!v) { pend.push('oído ' + n); continue; }
+    if (v === 'bien') add('ok', `Oído ${n}: se oye bien.`);
     else if (v === 'no') add('mal', `Oído ${n}: no se oye.`, `no suena el oído ${n}`);
     else if (v === 'ruido') add('mal', `Oído ${n}: ruido o cortes.`, `oído ${n} con ruido o cortes`);
     else add('mal', `Oído ${n}: el tono sale por el otro lado.`, `canales invertidos (oído ${n})`);
-  };
-  oido('izq', 'izquierdo'); oido('der', 'derecho');
-  if (R.silencio) {
-    if (R.silencio.estado === 'muerto') add('mal', 'Micrófono sin señal.', 'micrófono no capta (sin señal)');
-    else if (R.silencio.estado === 'ruido') add('mal', 'Micrófono con ruido de fondo alto.', 'micrófono con ruido o estática');
-    else add('ok', 'Ruido de fondo normal.', null);
   }
-  if (R.voz) {
-    if (R.voz.fallas.length) R.voz.fallas.forEach(f => add('mal', 'Micrófono: ' + f[1] + '.', 'micrófono: ' + f[1]));
-    else add('ok', 'Micrófono capta bien la voz.', null);
-  }
+  if (!R.disp) pend.push('detectar diadema');
+  if (!R.silencio) pend.push('silencio');
+  else if (R.silencio.estado === 'muerto') add('mal', 'Micrófono sin señal.', 'micrófono no capta (sin señal)');
+  else if (R.silencio.estado === 'ruido') add('mal', 'Micrófono con ruido de fondo alto.', 'micrófono con ruido o estática');
+  else add('ok', 'Ruido de fondo normal.');
+  if (!R.voz || !R.vozOido) pend.push('voz');
+  if (R.voz) { if (R.voz.fallas.length) R.voz.fallas.forEach(f => add('mal', 'Micrófono: ' + f + '.', 'micrófono: ' + f)); else add('ok', 'Micrófono capta bien la voz.'); }
   if (R.vozOido === 'mal') add('mal', 'La grabación no se oye clara.', 'grabación con ruido, robótica o cortada');
-  else if (R.vozOido === 'bien') add('ok', 'La grabación se oye clara.', null);
-  if (R.cable) {
-    if (R.cable.length) R.cable.forEach(f => add('mal', 'Cable: ' + f + '.', f));
-    else add('ok', 'Cable sin falso contacto.', null);
+  else if (R.vozOido === 'bien') add('ok', 'La grabación se oye clara.');
+  if (!R.cable) pend.push('cable');
+  else if (R.cable.length) R.cable.forEach(f => add('mal', 'Cable: ' + f + '.', f));
+  else add('ok', 'Cable sin falso contacto.');
+}
+
+// ================= TECLADO =================
+// Distribución latinoamericana; se identifica cada tecla física por e.code, así no depende del idioma
+const FILAS = [
+  [['Escape','Esc'],['F1'],['F2'],['F3'],['F4'],['F5'],['F6'],['F7'],['F8'],['F9'],['F10'],['F11'],['F12']],
+  [['Backquote','|'],['Digit1','1'],['Digit2','2'],['Digit3','3'],['Digit4','4'],['Digit5','5'],['Digit6','6'],['Digit7','7'],['Digit8','8'],['Digit9','9'],['Digit0','0'],['Minus',"'"],['Equal','¿'],['Backspace','⌫ Borrar','w2']],
+  [['Tab','Tab','w15'],['KeyQ','Q'],['KeyW','W'],['KeyE','E'],['KeyR','R'],['KeyT','T'],['KeyY','Y'],['KeyU','U'],['KeyI','I'],['KeyO','O'],['KeyP','P'],['BracketLeft','´'],['BracketRight','+'],['Enter','Enter ⏎','w15']],
+  [['CapsLock','Mayús','w2'],['KeyA','A'],['KeyS','S'],['KeyD','D'],['KeyF','F'],['KeyG','G'],['KeyH','H'],['KeyJ','J'],['KeyK','K'],['KeyL','L'],['Semicolon','Ñ'],['Quote','{'],['Backslash','}']],
+  [['ShiftLeft','⇧ Shift','w15'],['IntlBackslash','<'],['KeyZ','Z'],['KeyX','X'],['KeyC','C'],['KeyV','V'],['KeyB','B'],['KeyN','N'],['KeyM','M'],['Comma',','],['Period','.'],['Slash','-'],['ShiftRight','⇧ Shift','w25']],
+  [['ControlLeft','Ctrl','w15'],['AltLeft','Alt','w15'],['Space','Espacio','w6'],['AltRight','Alt Gr','w15'],['ContextMenu','Menú'],['ControlRight','Ctrl','w15']],
+  [['Insert','Insert'],['Home','Inicio'],['PageUp','Re Pág'],['Delete','Supr'],['End','Fin'],['PageDown','Av Pág'],['ArrowLeft','←'],['ArrowUp','↑'],['ArrowDown','↓'],['ArrowRight','→']],
+];
+const NUMPAD = [[['NumLock','Bloq Num'],['NumpadDivide','/'],['NumpadMultiply','*'],['NumpadSubtract','-'],['NumpadAdd','+'],['NumpadEnter','Enter']],
+  [['Numpad7','7'],['Numpad8','8'],['Numpad9','9'],['Numpad4','4'],['Numpad5','5'],['Numpad6','6'],['Numpad1','1'],['Numpad2','2'],['Numpad3','3'],['Numpad0','0'],['NumpadDecimal','.']]];
+const K = { activo:false, hechas:new Set(), pegadas:new Set(), abajo:new Map(), terminado:false, faltan:[] };
+const teclasRequeridas = () => [...FILAS, ...($('kNumpad').checked ? NUMPAD : [])].flat().map(t => t[0]);
+
+function dibujarTeclado() {
+  const cont = $('teclado'); cont.innerHTML = '';
+  [...FILAS, ...($('kNumpad').checked ? NUMPAD : [])].forEach(fila => {
+    const r = document.createElement('div'); r.className = 'r';
+    fila.forEach(([code, txt, ancho]) => {
+      const k = document.createElement('div'); k.className = 'k' + (ancho ? ' ' + ancho : ''); k.dataset.code = code;
+      k.textContent = txt || code; r.append(k);
+      if (K.hechas.has(code)) k.classList.add('hecha');
+      if (K.pegadas.has(code)) k.classList.add('pegada');
+      if (K.terminado && K.faltan.includes(code)) k.classList.add('faltante');
+    });
+    cont.append(r);
+  });
+  contarTeclas();
+}
+const tecla = code => document.querySelector(`.k[data-code="${code}"]`);
+function contarTeclas() {
+  const req = teclasRequeridas();
+  $('kConteo').textContent = `${req.filter(c => K.hechas.has(c)).length} de ${req.length} teclas`;
+}
+$('kNumpad').addEventListener('change', () => { dibujarTeclado(); if (K.terminado) terminarTeclado(); });
+$('kEmpezar').addEventListener('click', () => {
+  K.activo = true; $('kEmpezar').textContent = 'Prueba en curso: presiona las teclas'; $('kEmpezar').disabled = true;
+  $('kTerminar').disabled = false; document.activeElement.blur();
+});
+window.addEventListener('keydown', e => {
+  if (!K.activo || tipo !== 'Teclado y mouse') return;
+  e.preventDefault();               // que Tab, F5, Alt, etc. no muevan la página durante la prueba
+  const c = e.code; if (!c) return;
+  K.hechas.add(c);
+  if (!K.abajo.has(c)) K.abajo.set(c, performance.now());
+  // tecla que sigue «abajo» y repitiendo más de 2 s sin que la suelten → pegada
+  if (e.repeat && performance.now() - K.abajo.get(c) > 2000 && !K.pegadas.has(c)) { K.pegadas.add(c); tecla(c)?.classList.add('pegada'); actualizar(); }
+  const k = tecla(c); if (k) { k.classList.add('hecha', 'abajo'); }
+  contarTeclas(); actualizar();
+}, true);
+window.addEventListener('keyup', e => {
+  if (!K.activo) return;
+  e.preventDefault();
+  K.abajo.delete(e.code); tecla(e.code)?.classList.remove('abajo');
+  // si se soltó, ya no está pegada (pudo ser que la mantuvieron a propósito)
+  if (K.pegadas.has(e.code)) { K.pegadas.delete(e.code); tecla(e.code)?.classList.remove('pegada'); actualizar(); }
+}, true);
+window.addEventListener('blur', () => { K.abajo.clear(); });
+function terminarTeclado() {
+  K.terminado = true;
+  K.faltan = teclasRequeridas().filter(c => !K.hechas.has(c));
+  document.querySelectorAll('.k').forEach(k => k.classList.toggle('faltante', K.faltan.includes(k.dataset.code)));
+  marca($('rTeclado'), K.faltan.length || K.pegadas.size ? 'mal' : 'ok', K.faltan.length
+    ? `No respondieron ${K.faltan.length} teclas (en naranja). Si alguna te la saltaste, presiónala ahora y vuelve a pulsar «Terminé».`
+    : 'Todas las teclas respondieron.');
+  actualizar();
+}
+$('kTerminar').addEventListener('click', terminarTeclado);
+const nombreTecla = c => { const t = [...FILAS, ...NUMPAD].flat().find(t => t[0] === c) || [c]; return (t[1] || t[0]) + (c.startsWith('Numpad') ? ' (num.)' : ''); };
+
+// ================= MOUSE =================
+const M = { izq:false, der:false, medio:false, arriba:false, abajo:false, doble:false, mov:0, dobleFantasma:0, ultimoIzq:0, movOk:null };
+const CHIPS = [['izq','Clic izquierdo'],['der','Clic derecho'],['medio','Clic con la rueda'],['arriba','Rueda arriba'],['abajo','Rueda abajo'],['doble','Doble clic'],['mov','Movimiento']];
+function chips() {
+  $('chips').innerHTML = '';
+  CHIPS.forEach(([k, t]) => { const s = document.createElement('span'); s.className = 'chip' + (M[k] ? ' hecha' : ''); s.textContent = (M[k] ? '✓ ' : '') + t; $('chips').append(s); });
+  if (M.dobleFantasma >= 2) { const s = document.createElement('span'); s.className = 'chip mal'; s.textContent = `⚠ Clic doble solo (${M.dobleFantasma})`; $('chips').append(s); }
+}
+const zona = $('zona');
+zona.addEventListener('mousedown', e => {
+  e.preventDefault();
+  if (e.button === 0) {
+    const t = performance.now();
+    // dos clics en menos de 60 ms: nadie hace eso a propósito → el botón rebota (falla típica)
+    if (t - M.ultimoIzq < 60) M.dobleFantasma++;
+    M.ultimoIzq = t; M.izq = true;
   }
+  if (e.button === 1) M.medio = true;
+  if (e.button === 2) M.der = true;
+  chips(); actualizar();
+});
+zona.addEventListener('dblclick', () => { M.doble = true; chips(); actualizar(); });
+zona.addEventListener('contextmenu', e => e.preventDefault());
+zona.addEventListener('auxclick', e => e.preventDefault());
+zona.addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY < 0) M.arriba = true; if (e.deltaY > 0) M.abajo = true; chips(); actualizar(); }, { passive:false });
+zona.addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) { M.mov++; if (M.mov === 15) { chips(); actualizar(); } } });
+document.querySelectorAll('[data-mov]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-mov]').forEach(x => x.classList.toggle('elegido', x === b));
+  M.movOk = b.dataset.mov; actualizar();
+}));
+const movHecho = () => M.mov >= 15;
+
+function diagTeclado(add, pend) {
+  if (!K.activo) pend.push('teclado');
+  else if (!K.terminado) pend.push('pulsar «Terminé» en el teclado');
+  else if (K.faltan.length) add('mal', `Teclas que no respondieron (${K.faltan.length}): ${K.faltan.map(nombreTecla).join(', ')}.`, 'teclas que no funcionan: ' + K.faltan.map(nombreTecla).join(', '));
+  else add('ok', 'Teclado: todas las teclas responden.');
+  if (K.pegadas.size) add('mal', 'Teclas pegadas: ' + [...K.pegadas].map(nombreTecla).join(', ') + '.', 'teclas pegadas: ' + [...K.pegadas].map(nombreTecla).join(', '));
+  const faltanM = CHIPS.filter(([k]) => k === 'mov' ? !movHecho() : !M[k]).map(([, t]) => t.toLowerCase());
+  if (!faltanM.length) add('ok', 'Mouse: botones, rueda y doble clic responden.');
+  else if (M.terminado) add('mal', 'Mouse: no respondió ' + faltanM.join(', ') + '.', 'mouse no responde: ' + faltanM.join(', '));
+  else pend.push('mouse (' + faltanM.join(', ') + ')');
+  if (M.dobleFantasma >= 2) add('mal', `El clic izquierdo hace doble clic solo (${M.dobleFantasma} veces).`, 'el clic izquierdo hace doble clic solo');
+  if (!M.movOk) pend.push('movimiento del puntero');
+  else if (M.movOk === 'mal') add('mal', 'El puntero salta o se traba.', 'el puntero salta o se traba');
+  else add('ok', 'El puntero se mueve bien.');
+}
+// Al pulsar «Terminé», lo que no se marcó en el mouse cuenta como falla
+$('mTerminar').addEventListener('click', () => { M.terminado = true; actualizar(); });
+
+// ================= RESULTADO Y GUARDAR =================
+let textoAuto = '';
+function actualizar() {
+  if (!tipo) return;
+  const items = [], fallas = [], pend = [];
+  const add = (cls, txt, falla) => { items.push([cls, txt]); if (falla) fallas.push(falla); };
+  (tipo === 'Diadema' ? diagDiadema : diagTeclado)(add, pend);
   $('lista').innerHTML = '';
   items.forEach(([cls, t]) => { const li = document.createElement('li'); li.className = cls; li.textContent = t; $('lista').append(li); });
-
-  const pendientes = [];
-  if (!R.disp) pendientes.push('conectar');
-  if (!R.izq) pendientes.push('oído izquierdo'); if (!R.der) pendientes.push('oído derecho');
-  if (!R.silencio) pendientes.push('silencio'); if (!R.voz || !R.vozOido) pendientes.push('voz');
-  if (!R.cable) pendientes.push('cable');
   const unicas = [...new Set(fallas)];
   const v = $('veredicto');
   if (unicas.length) { v.className = 'mal'; v.textContent = 'NO FUNCIONA BIEN'; }
-  else if (pendientes.length) { v.className = ''; v.textContent = 'Faltan pruebas: ' + pendientes.join(', ') + '.'; }
+  else if (pend.length) { v.className = ''; v.textContent = 'Faltan pruebas: ' + pend.join(', ') + '.'; }
   else { v.className = 'ok'; v.textContent = 'FUNCIONA BIEN'; }
-  $('texto').value = unicas.length ? unicas.join('; ') + '.' : pendientes.length ? '' : 'Funciona bien: audio en ambos oídos, micrófono y cable OK.';
+  const nuevo = unicas.length ? unicas.join('; ') + '.' : '';
+  // si la persona editó el texto a mano, no se lo pisamos
+  if ($('texto').value === textoAuto) $('texto').value = nuevo;
+  textoAuto = nuevo;
+  // se puede guardar con fallas aunque falten pruebas (ya se sabe que no sirve); si funciona, solo con todo probado
+  const listo = unicas.length > 0 || pend.length === 0;
+  $('guardar').disabled = guardado || !listo || !$('marca').value.trim();
+  if (!$('marca').value.trim() && listo && !guardado) marca($('estadoGuardar'), 'aviso', 'Escribe la marca / modelo arriba para poder guardar.');
+  else if (!guardado) marca($('estadoGuardar'), '', '');
 }
 
-$('copiar').addEventListener('click', async () => {
-  const t = $('texto').value; if (!t) return;
-  try { await navigator.clipboard.writeText(t); } catch { $('texto').select(); document.execCommand('copy'); }
-  $('copiar').textContent = 'Copiado ✓'; setTimeout(() => $('copiar').textContent = 'Copiar diagnóstico', 1500);
+$('guardar').addEventListener('click', async () => {
+  const funciona = $('veredicto').classList.contains('ok') ? 'Sí' : 'No';
+  const datos = { codigo: sessionStorage.getItem('codigo'), probador: sessionStorage.getItem('probador'), elemento: tipo,
+                  marca: $('marca').value.trim(), serial: $('serial').value.trim(), funciona, falla: $('texto').value.trim() };
+  $('guardar').disabled = true; marca($('estadoGuardar'), '', 'Guardando…');
+  try {
+    // text/plain evita la consulta previa de CORS, que Apps Script no responde
+    const r = await (await fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(datos) })).json();
+    if (!r.ok) throw new Error(r.error || 'No se pudo guardar.');
+    guardado = true;
+    marca($('estadoGuardar'), 'ok', `Guardado en el Sheet: equipo #${r.numero} (fila ${r.fila}). Puedes probar otro equipo.`);
+  } catch (e) {
+    $('guardar').disabled = false;
+    marca($('estadoGuardar'), 'mal', (e.message === 'Failed to fetch' ? 'Sin conexión con el Sheet. Revisa internet y vuelve a intentar.' : e.message));
+  }
 });
-$('reiniciar').addEventListener('click', () => location.reload());
-actualizar();
+$('reiniciar').addEventListener('click', () => {
+  if (!guardado && ($('lista').children.length) && !confirm('Este resultado no se ha guardado. ¿Probar otro equipo de todas formas?')) return;
+  location.reload();
+});
 </script>
 </body>
 </html>
