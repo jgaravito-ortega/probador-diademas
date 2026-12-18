@@ -13,8 +13,10 @@ const MAX = { marca: 80, serial: 60, falla: 500, probador: 60 };
 function doPost(e) {
   try {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (!codigoValido_(d.codigo)) return respuesta_({ ok: false, error: 'Código de acceso incorrecto.' });
-    if (!dentroDelLimite_()) return respuesta_({ ok: false, error: 'Demasiados envíos seguidos. Espera un minuto.' });
+    const acceso = revisarCodigo_(d.codigo);
+    if (acceso) return respuesta_({ ok: false, error: acceso });
+    if (!dentroDelLimite_('g', 40, 60) || !dentroDelLimite_('d', 150, 86400))
+      return respuesta_({ ok: false, error: 'Demasiados envíos seguidos. Espera un minuto.' });
 
     const elemento = ELEMENTOS.indexOf(d.elemento) >= 0 ? d.elemento : null;
     const funciona = d.funciona === 'Sí' || d.funciona === 'No' ? d.funciona : null;
@@ -37,6 +39,7 @@ function doPost(e) {
       const hoja = SpreadsheetApp.getActive().getSheetByName(HOJA);
       if (!hoja) return respuesta_({ ok: false, error: 'No se encontró la hoja de destino.' });
       const r = filaLibre_(hoja);
+      hoja.getRange(r, 3, 1, 2).setNumberFormat('@');   // marca y serial como texto: 000123 no pasa a 123
       hoja.getRange(r, 2, 1, fila.length).setValues([fila]);
       return respuesta_({ ok: true, fila: r, numero: hoja.getRange(r, 1).getValue() });
     } finally {
@@ -53,22 +56,29 @@ function doPost(e) {
 function doGet(e) {
   const c = e && e.parameter && e.parameter.codigo;
   if (!c) return respuesta_({ ok: true, servicio: 'probador-diademas' });
-  if (!dentroDelLimite_()) return respuesta_({ ok: false, error: 'Demasiados intentos. Espera un minuto.' });
-  return respuesta_({ ok: codigoValido_(c) });
+  const acceso = revisarCodigo_(c);
+  return respuesta_(acceso ? { ok: false, error: acceso } : { ok: true });
 }
 
-function codigoValido_(c) {
+// Devuelve '' si el código sirve, o el mensaje de error.
+// Los intentos fallidos (GET y POST) tienen su propio tope: 20 por minuto. Así adivinar
+// el código tomaría décadas, y quien lo intente no agota el cupo de los guardados reales.
+function revisarCodigo_(c) {
+  if (!dentroDelLimite_('f', 20, 60, true)) return 'Demasiados intentos. Espera un minuto.';
   const real = PropertiesService.getScriptProperties().getProperty('CODIGO');
-  return !!real && typeof c === 'string' && c.trim().toUpperCase() === real.toUpperCase();
+  if (!!real && typeof c === 'string' && c.trim().toUpperCase() === real.toUpperCase()) return '';
+  dentroDelLimite_('f', 20, 60);   // cuenta el fallo
+  return 'Código de acceso incorrecto.';
 }
 
-// Máximo 40 llamadas por minuto en total
-function dentroDelLimite_() {
+// Contador por ventana de tiempo. soloMirar: consulta sin sumar.
+// shortcut: CacheService no es atómico; con muchas llamadas a la vez el conteo puede quedarse corto unas pocas.
+function dentroDelLimite_(tipo, max, segundos, soloMirar) {
   const cache = CacheService.getScriptCache();
-  const clave = 'n' + Math.floor(Date.now() / 60000);
-  const n = Number(cache.get(clave) || 0) + 1;
-  cache.put(clave, String(n), 120);
-  return n <= 40;
+  const clave = tipo + Math.floor(Date.now() / (segundos * 1000));
+  const n = Number(cache.get(clave) || 0) + (soloMirar ? 0 : 1);
+  if (!soloMirar) cache.put(clave, String(n), Math.min(segundos * 2, 21600));
+  return soloMirar ? n < max : n <= max;
 }
 
 // Texto limpio y corto; si empieza como fórmula, se guarda como texto

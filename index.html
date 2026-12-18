@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Probador de diademas y teclados · CX</title>
@@ -346,10 +347,13 @@ const mediana = a => { const s = [...a].sort((x, y) => x - y); return s[Math.flo
 const conCompuerta = () => R.silencio && R.silencio.piso <= -110;
 function cortes(tramos) {
   if (conCompuerta()) return 0;
-  let n = 0, racha = 0, antes = 0;
-  for (const r of tramos.slice(10)) {
-    if (r < 1e-5) racha++;
-    else { if (racha >= 6 && antes > 0.01 && r > 0.01) n++; racha = 0; antes = r; }
+  // el tramo pegado al hueco es una ventana a medias: se mira el más fuerte de los 3 de cada lado
+  const t = tramos.slice(10), fuerte = (i, j) => Math.max(0, ...t.slice(Math.max(i, 0), j));
+  let n = 0, racha = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] < 1e-5) { racha++; continue; }
+    if (racha >= 6 && fuerte(i - racha - 3, i - racha) > 0.01 && fuerte(i, i + 3) > 0.01) n++;
+    racha = 0;
   }
   return n;
 }
@@ -376,15 +380,17 @@ $('pVoz').addEventListener('click', async () => {
   r.hidden = false; r.play().catch(() => {});
   $('preguntaVoz').hidden = false;
   const piso = R.silencio ? R.silencio.piso : db(Math.min(...tramos.filter(x => x > 0)) || 1e-6);
-  const fuertes = tramos.filter(x => db(x) > piso + 12);
+  const fuertes = tramos.filter(x => db(x) > Math.min(piso, -50) + 12);   // tope: si hablaron durante «silencio», el piso queda alto
   const voz = fuertes.length ? db(mediana(fuertes)) : -120;
   const nCortes = cortes(tramos), fallas = [];
-  if (fuertes.length < tramos.length * 0.1) fallas.push('no capta la voz');
+  if (R.silencio?.estado === 'muerto' && Math.max(...tramos) < 1e-6) {}   // ya se reporta «sin señal»
+  else if (fuertes.length < tramos.length * 0.1) fallas.push('no capta la voz');
   else if (voz < -42) fallas.push(`voz muy baja (${voz.toFixed(0)} dB)`);
   if (recorte > 0.003) fallas.push('voz saturada o distorsionada');
   if (nCortes >= 2) fallas.push(`se corta mientras hablas (${nCortes} cortes)`);
   R.voz = { fallas, voz, pico };
-  marca($('rVoz'), fallas.length ? 'mal' : 'ok', fallas.length ? 'Problemas: ' + fallas.join('; ') + '.'
+  if (voz <= -120) marca($('rVoz'), 'mal', 'No llega ninguna señal del micrófono.');
+  else marca($('rVoz'), fallas.length ? 'mal' : 'ok', fallas.length ? 'Problemas: ' + fallas.join('; ') + '.'
     : `Voz captada bien (nivel ${voz.toFixed(0)} dB). Escucha la grabación y responde.`);
   actualizar();
 });
@@ -402,7 +408,7 @@ $('pCable').addEventListener('click', async () => {
   for (let i = 1; i < tramos.length - 1; i++)
     if (tramos[i] > 0.4 && tramos[i] > tramos[i - 1] * 6 && tramos[i] > tramos[i + 1] * 6) saltos++;
   const fallas = [];
-  if ((R.desconexion && !antes) || Math.max(...tramos) < 1e-6) fallas.push('se desconecta al mover el cable');
+  if ((R.desconexion && !antes) || (Math.max(...tramos) < 1e-6 && R.silencio?.estado !== 'muerto')) fallas.push('se desconecta al mover el cable');
   if (nCortes >= 2) fallas.push(`el sonido se corta al mover el cable (${nCortes} cortes)`);
   if (saltos >= 3) fallas.push(`chasquidos al mover el cable (${saltos})`);
   R.cable = fallas;
@@ -414,6 +420,7 @@ function diagDiadema(add, pend) {
   if (R.disp === 'ninguno') add('mal', 'No se detecta ningún micrófono.', 'no la reconoce el computador (conector o cable)');
   else if (R.disp === 'pc') add('aviso', 'El micrófono elegido parece el del computador, no el de la diadema.');
   else if (R.disp === 'ok') add('ok', 'La diadema se reconoce en el computador.');
+  else if (R.disp === 'duda') add('aviso', 'No se pudo confirmar que el micrófono elegido sea la diadema: revisa la lista del paso 2.');
   if (R.desconexion) add('mal', 'Se desconectó durante la prueba.', 'se desconecta (falso contacto)');
   for (const [k, n] of [['izq', 'izquierdo'], ['der', 'derecho']]) {
     const v = R[k]; if (!v) { pend.push('oído ' + n); continue; }
@@ -477,8 +484,10 @@ $('kEmpezar').addEventListener('click', () => {
   K.activo = true; $('kEmpezar').textContent = 'Prueba en curso: presiona las teclas'; $('kEmpezar').disabled = true;
   $('kTerminar').disabled = false; document.activeElement.blur();
 });
+// Escribiendo en un campo (marca, serial, falla) no se cuenta ni se bloquea la tecla
+const enCampo = e => e.target.closest?.('input, textarea, select, [contenteditable]');
 window.addEventListener('keydown', e => {
-  if (!K.activo || tipo !== 'Teclado y mouse') return;
+  if (!K.activo || tipo !== 'Teclado y mouse' || enCampo(e)) return;
   e.preventDefault();               // que Tab, F5, Alt, etc. no muevan la página durante la prueba
   const c = e.code; if (!c) return;
   K.hechas.add(c);
@@ -489,7 +498,7 @@ window.addEventListener('keydown', e => {
   contarTeclas(); actualizar();
 }, true);
 window.addEventListener('keyup', e => {
-  if (!K.activo) return;
+  if (!K.activo || tipo !== 'Teclado y mouse' || enCampo(e)) return;
   e.preventDefault();
   K.abajo.delete(e.code); tecla(e.code)?.classList.remove('abajo');
   // si se soltó, ya no está pegada (pudo ser que la mantuvieron a propósito)
