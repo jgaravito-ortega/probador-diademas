@@ -39,23 +39,12 @@
   #veredicto { font-size:20px; font-weight:bold; margin:4px 0 8px; }
   textarea { width:100%; font:inherit; font-size:14px; padding:10px; border-radius:8px; border:1px solid #c3ccd6; min-height:70px; }
   audio { width:100%; margin-top:10px; }
-  /* teclado */
-  .teclado { display:grid; gap:5px; margin-top:10px; user-select:none; }
-  .teclado .r { display:flex; gap:5px; flex-wrap:nowrap; }
-  .k { flex:1 0 34px; min-width:34px; height:38px; border:1px solid #c3ccd6; border-radius:6px; background:#f7f9fb;
-       display:flex; align-items:center; justify-content:center; font-size:12px; color:#3a4656; }
-  .k.w15{flex-grow:1.5} .k.w2{flex-grow:2} .k.w25{flex-grow:2.5} .k.w6{flex-grow:6}
-  .k.hecha { background:#c6efce; border-color:#7cc68a; color:#1b5e20; }
-  .k.pegada { background:#f8cbad; border-color:var(--mal); color:var(--mal); font-weight:bold; }
-  .k.abajo { outline:2px solid var(--azul); }
-  .k.faltante { background:#fff3e0; border-color:var(--aviso); }
-  .zona { border:2px dashed #c3ccd6; border-radius:10px; height:170px; display:flex; align-items:center; justify-content:center;
-          text-align:center; color:var(--gris); font-size:15px; padding:10px; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  .chip { padding:6px 10px; border-radius:16px; background:#e6eaf0; font-size:13px; color:#3a4656; }
-  .chip.hecha { background:#c6efce; color:#1b5e20; } .chip.mal { background:#f8cbad; color:var(--mal); }
+  fieldset.malo { border:1px solid #e6eaf0; border-radius:8px; margin:10px 0 0; padding:10px 14px; display:grid; gap:8px; }
+  fieldset.malo legend { font-size:14px; color:var(--gris); padding:0 4px; }
+  fieldset.malo > label { font-size:15px; color:#1d2733; display:flex; gap:8px; align-items:center; min-height:32px; }
+  fieldset.malo input[type=checkbox] { width:18px; height:18px; }
   [hidden] { display:none !important; }
-  @media (max-width:560px){ .tono { grid-template-columns:1fr; } .k { font-size:10px; min-width:24px; flex-basis:24px; } }
+  @media (max-width:560px){ .tono { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -141,30 +130,40 @@
 <div id="pruebaTeclado" hidden>
 <section aria-labelledby="tk">
   <h2 id="tk">2. Teclado</h2>
-  <p class="ayuda">Haz clic en «Empezar» y presiona <b>todas las teclas</b>, una por una. Cada tecla que responde se pone verde. Si una se queda marcada en rojo, está pegada.</p>
-  <div class="fila">
-    <button class="principal" id="kEmpezar">Empezar prueba de teclado</button>
-    <label><input type="checkbox" id="kNumpad" checked> Tiene teclado numérico</label>
-    <span id="kConteo" class="ayuda" style="margin:0"></span>
+  <p class="ayuda">Conéctalo, escribe un poco y prueba las teclas. Luego responde.</p>
+  <div class="fila" role="group" aria-label="¿El teclado funciona bien?">
+    <span>¿El teclado funciona bien?</span>
+    <button class="si" data-ok="teclado" data-v="si">Sí</button><button class="no" data-ok="teclado" data-v="no">No</button>
   </div>
-  <div class="teclado" id="teclado" aria-label="Teclas presionadas"></div>
-  <div class="fila" style="margin-top:12px">
-    <button id="kTerminar" disabled>Terminé de presionar todas</button>
-  </div>
-  <p class="estado" id="rTeclado" aria-live="polite"></p>
+  <fieldset class="malo" id="maloTeclado" hidden>
+    <legend>¿Qué está malo? (marca todo lo que aplique)</legend>
+    <label><input type="checkbox" value="teclas que no responden"> Teclas que no responden</label>
+    <label><input type="checkbox" value="teclas pegadas o duras"> Teclas pegadas o duras</label>
+    <label><input type="checkbox" value="no lo reconoce o se desconecta"> No lo reconoce o se desconecta</label>
+    <label><input type="checkbox" value="teclas rotas o sueltas"> Teclas rotas o sueltas</label>
+    <label><input type="checkbox" value="cable dañado"> Cable dañado</label>
+    <div class="campo"><label for="detTeclado">Detalle (por ejemplo, cuáles teclas)</label><input type="text" id="detTeclado" maxlength="150"></div>
+  </fieldset>
 </section>
 
 <section aria-labelledby="tm">
   <h2 id="tm">3. Mouse</h2>
-  <p class="ayuda">Dentro del recuadro haz: clic izquierdo, clic derecho, clic con la rueda, gira la rueda hacia arriba y hacia abajo, un doble clic y mueve el mouse.</p>
-  <div class="zona" id="zona" tabindex="0">Haz las pruebas del mouse aquí</div>
-  <div class="chips" id="chips"></div>
-  <p class="estado" id="rMouse" aria-live="polite"></p>
-  <div class="fila" id="preguntaMouse">
-    <span>¿El puntero se mueve suave, sin saltos?</span>
-    <button class="si" data-mov="bien">Sí</button><button class="no" data-mov="mal">No, salta o se traba</button>
+  <p class="ayuda">Conéctalo, haz clics, gira la rueda y muévelo. Luego responde.</p>
+  <div class="fila" role="group" aria-label="¿El mouse funciona bien?">
+    <span>¿El mouse funciona bien?</span>
+    <button class="si" data-ok="mouse" data-v="si">Sí</button><button class="no" data-ok="mouse" data-v="no">No</button>
   </div>
-  <div class="fila"><button id="mTerminar">Terminé con el mouse</button></div>
+  <fieldset class="malo" id="maloMouse" hidden>
+    <legend>¿Qué está malo? (marca todo lo que aplique)</legend>
+    <label><input type="checkbox" value="clic izquierdo falla"> Clic izquierdo falla</label>
+    <label><input type="checkbox" value="clic derecho falla"> Clic derecho falla</label>
+    <label><input type="checkbox" value="la rueda no funciona"> La rueda no funciona</label>
+    <label><input type="checkbox" value="hace doble clic solo"> Hace doble clic solo</label>
+    <label><input type="checkbox" value="el puntero salta o se traba"> El puntero salta o se traba</label>
+    <label><input type="checkbox" value="no lo reconoce o se desconecta"> No lo reconoce o se desconecta</label>
+    <label><input type="checkbox" value="cable dañado"> Cable dañado</label>
+    <div class="campo"><label for="detMouse">Detalle (opcional)</label><input type="text" id="detMouse" maxlength="150"></div>
+  </fieldset>
 </section>
 </div>
 
@@ -215,7 +214,6 @@ document.querySelectorAll('[data-tipo]').forEach(b => b.addEventListener('click'
   $('pruebaDiadema').hidden = tipo !== 'Diadema';
   $('pruebaTeclado').hidden = tipo !== 'Teclado y mouse';
   $('sDiag').hidden = false;
-  if (tipo === 'Teclado y mouse') dibujarTeclado();
   actualizar();
 }));
 $('marca').addEventListener('input', () => actualizar());
@@ -450,129 +448,31 @@ function diagDiadema(add, pend) {
   else add('ok', 'Cable sin falso contacto.');
 }
 
-// ================= TECLADO =================
-// Distribución latinoamericana; se identifica cada tecla física por e.code, así no depende del idioma
-const FILAS = [
-  [['Escape','Esc'],['F1'],['F2'],['F3'],['F4'],['F5'],['F6'],['F7'],['F8'],['F9'],['F10'],['F11'],['F12']],
-  [['Backquote','|'],['Digit1','1'],['Digit2','2'],['Digit3','3'],['Digit4','4'],['Digit5','5'],['Digit6','6'],['Digit7','7'],['Digit8','8'],['Digit9','9'],['Digit0','0'],['Minus',"'"],['Equal','¿'],['Backspace','⌫ Borrar','w2']],
-  [['Tab','Tab','w15'],['KeyQ','Q'],['KeyW','W'],['KeyE','E'],['KeyR','R'],['KeyT','T'],['KeyY','Y'],['KeyU','U'],['KeyI','I'],['KeyO','O'],['KeyP','P'],['BracketLeft','´'],['BracketRight','+'],['Enter','Enter ⏎','w15']],
-  [['CapsLock','Mayús','w2'],['KeyA','A'],['KeyS','S'],['KeyD','D'],['KeyF','F'],['KeyG','G'],['KeyH','H'],['KeyJ','J'],['KeyK','K'],['KeyL','L'],['Semicolon','Ñ'],['Quote','{'],['Backslash','}']],
-  [['ShiftLeft','⇧ Shift','w15'],['IntlBackslash','<'],['KeyZ','Z'],['KeyX','X'],['KeyC','C'],['KeyV','V'],['KeyB','B'],['KeyN','N'],['KeyM','M'],['Comma',','],['Period','.'],['Slash','-'],['ShiftRight','⇧ Shift','w25']],
-  [['ControlLeft','Ctrl','w15'],['AltLeft','Alt','w15'],['Space','Espacio','w6'],['AltRight','Alt Gr','w15'],['ContextMenu','Menú'],['ControlRight','Ctrl','w15']],
-  [['Insert','Insert'],['Home','Inicio'],['PageUp','Re Pág'],['Delete','Supr'],['End','Fin'],['PageDown','Av Pág'],['ArrowLeft','←'],['ArrowUp','↑'],['ArrowDown','↓'],['ArrowRight','→']],
-];
-const NUMPAD = [[['NumLock','Bloq Num'],['NumpadDivide','/'],['NumpadMultiply','*'],['NumpadSubtract','-'],['NumpadAdd','+'],['NumpadEnter','Enter']],
-  [['Numpad7','7'],['Numpad8','8'],['Numpad9','9'],['Numpad4','4'],['Numpad5','5'],['Numpad6','6'],['Numpad1','1'],['Numpad2','2'],['Numpad3','3'],['Numpad0','0'],['NumpadDecimal','.']]];
-const K = { activo:false, hechas:new Set(), pegadas:new Set(), abajo:new Map(), terminado:false, faltan:[] };
-const teclasRequeridas = () => [...FILAS, ...($('kNumpad').checked ? NUMPAD : [])].flat().map(t => t[0]);
-
-function dibujarTeclado() {
-  const cont = $('teclado'); cont.innerHTML = '';
-  [...FILAS, ...($('kNumpad').checked ? NUMPAD : [])].forEach(fila => {
-    const r = document.createElement('div'); r.className = 'r';
-    fila.forEach(([code, txt, ancho]) => {
-      const k = document.createElement('div'); k.className = 'k' + (ancho ? ' ' + ancho : ''); k.dataset.code = code;
-      k.textContent = txt || code; r.append(k);
-      if (K.hechas.has(code)) k.classList.add('hecha');
-      if (K.pegadas.has(code)) k.classList.add('pegada');
-      if (K.terminado && K.faltan.includes(code)) k.classList.add('faltante');
-    });
-    cont.append(r);
-  });
-  contarTeclas();
-}
-const tecla = code => document.querySelector(`.k[data-code="${code}"]`);
-function contarTeclas() {
-  const req = teclasRequeridas();
-  $('kConteo').textContent = `${req.filter(c => K.hechas.has(c)).length} de ${req.length} teclas`;
-}
-$('kNumpad').addEventListener('change', () => { dibujarTeclado(); if (K.terminado) terminarTeclado(); });
-$('kEmpezar').addEventListener('click', () => {
-  K.activo = true; $('kEmpezar').textContent = 'Prueba en curso: presiona las teclas'; $('kEmpezar').disabled = true;
-  $('kTerminar').disabled = false; document.activeElement.blur();
-});
-// Escribiendo en un campo (marca, serial, falla) no se cuenta ni se bloquea la tecla
-const enCampo = e => e.target.closest?.('input, textarea, select, [contenteditable]');
-window.addEventListener('keydown', e => {
-  if (!K.activo || tipo !== 'Teclado y mouse' || enCampo(e)) return;
-  e.preventDefault();               // que Tab, F5, Alt, etc. no muevan la página durante la prueba
-  const c = e.code; if (!c) return;
-  K.hechas.add(c);
-  if (!K.abajo.has(c)) K.abajo.set(c, performance.now());
-  // tecla que sigue «abajo» y repitiendo más de 2 s sin que la suelten → pegada
-  if (e.repeat && performance.now() - K.abajo.get(c) > 2000 && !K.pegadas.has(c)) { K.pegadas.add(c); tecla(c)?.classList.add('pegada'); actualizar(); }
-  const k = tecla(c); if (k) { k.classList.add('hecha', 'abajo'); }
-  contarTeclas(); actualizar();
-}, true);
-window.addEventListener('keyup', e => {
-  if (!K.activo || tipo !== 'Teclado y mouse' || enCampo(e)) return;
-  e.preventDefault();
-  K.abajo.delete(e.code); tecla(e.code)?.classList.remove('abajo');
-  // si se soltó, ya no está pegada (pudo ser que la mantuvieron a propósito)
-  if (K.pegadas.has(e.code)) { K.pegadas.delete(e.code); tecla(e.code)?.classList.remove('pegada'); actualizar(); }
-}, true);
-window.addEventListener('blur', () => { K.abajo.clear(); });
-function terminarTeclado() {
-  K.terminado = true;
-  K.faltan = teclasRequeridas().filter(c => !K.hechas.has(c));
-  document.querySelectorAll('.k').forEach(k => k.classList.toggle('faltante', K.faltan.includes(k.dataset.code)));
-  marca($('rTeclado'), K.faltan.length || K.pegadas.size ? 'mal' : 'ok', K.faltan.length
-    ? `No respondieron ${K.faltan.length} teclas (en naranja). Si alguna te la saltaste, presiónala ahora y vuelve a pulsar «Terminé».`
-    : 'Todas las teclas respondieron.');
-  actualizar();
-}
-$('kTerminar').addEventListener('click', terminarTeclado);
-const nombreTecla = c => { const t = [...FILAS, ...NUMPAD].flat().find(t => t[0] === c) || [c]; return (t[1] || t[0]) + (c.startsWith('Numpad') ? ' (num.)' : ''); };
-
-// ================= MOUSE =================
-const M = { izq:false, der:false, medio:false, arriba:false, abajo:false, doble:false, mov:0, dobleFantasma:0, ultimoIzq:0, movOk:null };
-const CHIPS = [['izq','Clic izquierdo'],['der','Clic derecho'],['medio','Clic con la rueda'],['arriba','Rueda arriba'],['abajo','Rueda abajo'],['doble','Doble clic'],['mov','Movimiento']];
-function chips() {
-  $('chips').innerHTML = '';
-  CHIPS.forEach(([k, t]) => { const s = document.createElement('span'); s.className = 'chip' + (M[k] ? ' hecha' : ''); s.textContent = (M[k] ? '✓ ' : '') + t; $('chips').append(s); });
-  if (M.dobleFantasma >= 2) { const s = document.createElement('span'); s.className = 'chip mal'; s.textContent = `⚠ Clic doble solo (${M.dobleFantasma})`; $('chips').append(s); }
-}
-const zona = $('zona');
-zona.addEventListener('mousedown', e => {
-  e.preventDefault();
-  if (e.button === 0) {
-    const t = performance.now();
-    // dos clics en menos de 60 ms: nadie hace eso a propósito → el botón rebota (falla típica)
-    if (t - M.ultimoIzq < 60) M.dobleFantasma++;
-    M.ultimoIzq = t; M.izq = true;
-  }
-  if (e.button === 1) M.medio = true;
-  if (e.button === 2) M.der = true;
-  chips(); actualizar();
-});
-zona.addEventListener('dblclick', () => { M.doble = true; chips(); actualizar(); });
-zona.addEventListener('contextmenu', e => e.preventDefault());
-zona.addEventListener('auxclick', e => e.preventDefault());
-zona.addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY < 0) M.arriba = true; if (e.deltaY > 0) M.abajo = true; chips(); actualizar(); }, { passive:false });
-zona.addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) { M.mov++; if (M.mov === 15) { chips(); actualizar(); } } });
-document.querySelectorAll('[data-mov]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-mov]').forEach(x => x.classList.toggle('elegido', x === b));
-  M.movOk = b.dataset.mov; actualizar();
+// ================= TECLADO Y MOUSE =================
+// Prueba manual: la persona dice si funciona y, si no, qué está malo
+const TM = { teclado:null, mouse:null };
+const caja = q => q === 'teclado' ? $('maloTeclado') : $('maloMouse');
+document.querySelectorAll('[data-ok]').forEach(b => b.addEventListener('click', () => {
+  const q = b.dataset.ok;
+  document.querySelectorAll(`[data-ok="${q}"]`).forEach(x => x.classList.toggle('elegido', x === b));
+  TM[q] = b.dataset.v; caja(q).hidden = TM[q] !== 'no'; actualizar();
 }));
-const movHecho = () => M.mov >= 15;
+document.querySelectorAll('.malo').forEach(f => f.addEventListener('input', () => actualizar()));
+const queMalo = q => {
+  const marcadas = [...caja(q).querySelectorAll('input:checked')].map(i => i.value);
+  const det = $(q === 'teclado' ? 'detTeclado' : 'detMouse').value.trim();
+  return det ? [...marcadas, det] : marcadas;
+};
 
 function diagTeclado(add, pend) {
-  if (!K.activo) pend.push('teclado');
-  else if (!K.terminado) pend.push('pulsar «Terminé» en el teclado');
-  else if (K.faltan.length) add('mal', `Teclas que no respondieron (${K.faltan.length}): ${K.faltan.map(nombreTecla).join(', ')}.`, 'teclas que no funcionan: ' + K.faltan.map(nombreTecla).join(', '));
-  else add('ok', 'Teclado: todas las teclas responden.');
-  if (K.pegadas.size) add('mal', 'Teclas pegadas: ' + [...K.pegadas].map(nombreTecla).join(', ') + '.', 'teclas pegadas: ' + [...K.pegadas].map(nombreTecla).join(', '));
-  const faltanM = CHIPS.filter(([k]) => k === 'mov' ? !movHecho() : !M[k]).map(([, t]) => t.toLowerCase());
-  if (!faltanM.length) add('ok', 'Mouse: botones, rueda y doble clic responden.');
-  else if (M.terminado) add('mal', 'Mouse: no respondió ' + faltanM.join(', ') + '.', 'mouse no responde: ' + faltanM.join(', '));
-  else pend.push('mouse (' + faltanM.join(', ') + ')');
-  if (M.dobleFantasma >= 2) add('mal', `El clic izquierdo hace doble clic solo (${M.dobleFantasma} veces).`, 'el clic izquierdo hace doble clic solo');
-  if (!M.movOk) pend.push('movimiento del puntero');
-  else if (M.movOk === 'mal') add('mal', 'El puntero salta o se traba.', 'el puntero salta o se traba');
-  else add('ok', 'El puntero se mueve bien.');
+  for (const [q, nombre] of [['teclado', 'Teclado'], ['mouse', 'Mouse']]) {
+    if (!TM[q]) { pend.push(q); continue; }
+    if (TM[q] === 'si') { add('ok', nombre + ': funciona bien.'); continue; }
+    const m = queMalo(q);
+    if (!m.length) pend.push('marcar qué está malo del ' + q);
+    else add('mal', nombre + ': ' + m.join(', ') + '.', q + ': ' + m.join(', '));
+  }
 }
-// Al pulsar «Terminé», lo que no se marcó en el mouse cuenta como falla
-$('mTerminar').addEventListener('click', () => { M.terminado = true; actualizar(); });
 
 // ================= RESULTADO Y GUARDAR =================
 let textoAuto = '';
