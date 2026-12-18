@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probador de diademas · CX</title>
+<style>
+  :root { --azul:#1F4E78; --ok:#2e7d32; --mal:#c62828; --gris:#5f6b7a; --fondo:#f4f6f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, sans-serif; background:var(--fondo); color:#1d2733; }
+  header { background:var(--azul); color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; opacity:.85; font-size:14px; }
+  main { max-width:760px; margin:24px auto; padding:0 16px; display:grid; gap:18px; }
+  section { background:#fff; border-radius:10px; padding:20px 22px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h2 { margin:0 0 4px; font-size:18px; }
+  .ayuda { color:var(--gris); font-size:14px; margin:0 0 14px; }
+  .fila { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  button { font:inherit; font-size:15px; padding:10px 16px; border-radius:8px; border:1px solid var(--azul);
+           background:#fff; color:var(--azul); cursor:pointer; min-height:44px; }
+  button.principal { background:var(--azul); color:#fff; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button:focus-visible, select:focus-visible { outline:3px solid #f0a500; outline-offset:2px; }
+  select { font:inherit; font-size:15px; padding:9px; border-radius:8px; border:1px solid #c3ccd6; min-width:260px; max-width:100%; }
+  label { font-size:14px; color:var(--gris); }
+  .medidor { height:22px; background:#e6eaf0; border-radius:11px; overflow:hidden; margin:14px 0 6px; }
+  .medidor > div { height:100%; width:0; background:linear-gradient(90deg,#43a047,#fbc02d 70%,#e53935); transition:width .06s linear; }
+  .estado { font-size:14px; margin-top:8px; min-height:20px; }
+  .estado.ok { color:var(--ok); } .estado.mal { color:var(--mal); }
+  ol { margin:8px 0 0 18px; padding:0; color:var(--gris); font-size:14px; } li { margin:4px 0; }
+  audio { width:100%; margin-top:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Probador de diademas</h1>
+  <p>Prueba el audio (oído izquierdo y derecho) y el micrófono. Conecta la diadema antes de empezar.</p>
+</header>
+<main>
+
+<section aria-labelledby="t-audio">
+  <h2 id="t-audio">1. Audio</h2>
+  <p class="ayuda">Ponte la diadema y pulsa cada botón. El tono debe sonar solo en el oído indicado, claro y sin cortes. Si suena en los parlantes del PC, cambia la salida de sonido de Windows a la diadema.</p>
+  <div class="fila">
+    <button data-lado="-1">◀ Oído izquierdo</button>
+    <button data-lado="1">Oído derecho ▶</button>
+    <button data-lado="0">Ambos oídos</button>
+  </div>
+  <p class="estado" id="estadoAudio" aria-live="polite"></p>
+</section>
+
+<section aria-labelledby="t-mic">
+  <h2 id="t-mic">2. Micrófono</h2>
+  <p class="ayuda">Activa el micrófono, elige la diadema en la lista y habla: la barra debe moverse. Luego graba 5 segundos y escúchalo.</p>
+  <div class="fila">
+    <button class="principal" id="activar">Activar micrófono</button>
+    <label for="entrada">Micrófono:</label>
+    <select id="entrada" disabled><option>Primero activa el micrófono</option></select>
+  </div>
+  <div class="medidor" role="meter" aria-label="Volumen del micrófono" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="medidor"><div id="barra"></div></div>
+  <p class="estado" id="estadoMic" aria-live="polite"></p>
+  <div class="fila">
+    <button id="grabar" disabled>● Grabar 5 segundos</button>
+  </div>
+  <audio id="reproductor" controls hidden></audio>
+</section>
+
+<section aria-labelledby="t-res">
+  <h2 id="t-res">Cómo anotar el resultado</h2>
+  <ol>
+    <li><b>Funciona:</b> el tono suena en cada oído, la barra se mueve al hablar y la grabación se oye clara.</li>
+    <li><b>No funciona:</b> anota la falla: «no suena el izquierdo», «micrófono no capta», «se escucha con ruido», «falso contacto» (se corta al mover el cable).</li>
+    <li>Mientras pruebas, mueve el cable cerca del conector y de la vincha: si el sonido o la barra se cortan, es falso contacto.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+let ctx, stream, analizador, animacion, maxNivel = 0;
+const $ = id => document.getElementById(id);
+const contexto = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+
+// Audio: tono de 1,5 s en el oído pedido
+document.querySelectorAll('[data-lado]').forEach(b => b.addEventListener('click', async () => {
+  const c = contexto(); await c.resume();
+  const lado = Number(b.dataset.lado);
+  const osc = c.createOscillator(), vol = c.createGain(), pan = c.createStereoPanner();
+  osc.frequency.value = 440; pan.pan.value = lado;
+  vol.gain.setValueAtTime(0, c.currentTime);
+  vol.gain.linearRampToValueAtTime(0.25, c.currentTime + 0.05);
+  vol.gain.setValueAtTime(0.25, c.currentTime + 1.4);
+  vol.gain.linearRampToValueAtTime(0, c.currentTime + 1.5);
+  osc.connect(vol).connect(pan).connect(c.destination);
+  osc.start(); osc.stop(c.currentTime + 1.55);
+  $('estadoAudio').textContent = 'Sonando en: ' + (lado < 0 ? 'oído izquierdo' : lado > 0 ? 'oído derecho' : 'ambos oídos');
+}));
+
+// Micrófono
+async function abrirMic(deviceId) {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  cancelAnimationFrame(animacion);
+  // sin filtros, para oír el micrófono tal como es
+  stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    deviceId: deviceId ? { exact: deviceId } : undefined,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const c = contexto(); await c.resume();
+  analizador = c.createAnalyser(); analizador.fftSize = 1024;
+  c.createMediaStreamSource(stream).connect(analizador);
+  maxNivel = 0; medir();
+  await listarEntradas(stream.getAudioTracks()[0].getSettings().deviceId);
+  $('grabar').disabled = false;
+  $('estadoMic').className = 'estado';
+  $('estadoMic').textContent = 'Micrófono activo: ' + stream.getAudioTracks()[0].label + '. Habla para ver la barra.';
+}
+
+async function listarEntradas(actual) {
+  const lista = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+  const sel = $('entrada'); sel.innerHTML = '';
+  lista.forEach(d => sel.add(new Option(d.label || 'Micrófono', d.deviceId, false, d.deviceId === actual)));
+  sel.disabled = false;
+}
+
+function medir() {
+  const datos = new Float32Array(analizador.fftSize);
+  analizador.getFloatTimeDomainData(datos);
+  const rms = Math.sqrt(datos.reduce((s, v) => s + v * v, 0) / datos.length);
+  const nivel = Math.min(100, Math.round(rms * 400));
+  maxNivel = Math.max(maxNivel, nivel);
+  $('barra').style.width = nivel + '%';
+  $('medidor').setAttribute('aria-valuenow', nivel);
+  animacion = requestAnimationFrame(medir);
+}
+
+$('activar').addEventListener('click', async () => {
+  try { await abrirMic(); $('activar').textContent = 'Micrófono activado'; $('activar').disabled = true; }
+  catch (e) {
+    $('estadoMic').className = 'estado mal';
+    $('estadoMic').textContent = e.name === 'NotAllowedError'
+      ? 'El navegador no dio permiso. Pulsa el candado de la barra de direcciones y permite el micrófono.'
+      : e.name === 'NotFoundError' ? 'No se encontró ningún micrófono. Revisa que la diadema esté conectada.'
+      : 'No se pudo abrir el micrófono: ' + e.message;
+  }
+});
+$('entrada').addEventListener('change', e => abrirMic(e.target.value).catch(err => {
+  $('estadoMic').className = 'estado mal'; $('estadoMic').textContent = 'No se pudo usar ese micrófono: ' + err.message;
+}));
+
+$('grabar').addEventListener('click', () => {
+  const rec = new MediaRecorder(stream), partes = [];
+  rec.ondataavailable = e => partes.push(e.data);
+  rec.onstop = () => {
+    const r = $('reproductor');
+    r.src = URL.createObjectURL(new Blob(partes, { type: rec.mimeType }));
+    r.hidden = false; r.play();
+    $('grabar').disabled = false; $('grabar').textContent = '● Grabar 5 segundos';
+    const est = $('estadoMic');
+    if (maxNivel < 3) { est.className = 'estado mal'; est.textContent = 'La barra casi no se movió: el micrófono no capta sonido (o está silenciado).'; }
+    else { est.className = 'estado ok'; est.textContent = 'Grabación lista: escúchala. Si se oye clara y sin cortes, el micrófono funciona.'; }
+  };
+  maxNivel = 0; rec.start();
+  $('grabar').disabled = true;
+  let s = 5; $('grabar').textContent = 'Grabando… ' + s;
+  const t = setInterval(() => { s--; if (s > 0) $('grabar').textContent = 'Grabando… ' + s; else { clearInterval(t); rec.stop(); } }, 1000);
+});
+</script>
+</body>
+</html>
