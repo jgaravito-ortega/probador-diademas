@@ -5,163 +5,376 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Probador de diademas · CX</title>
 <style>
-  :root { --azul:#1F4E78; --ok:#2e7d32; --mal:#c62828; --gris:#5f6b7a; --fondo:#f4f6f9; }
+  :root { --azul:#1F4E78; --ok:#2e7d32; --mal:#c62828; --aviso:#a66300; --gris:#5f6b7a; --fondo:#f4f6f9; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: Arial, sans-serif; background:var(--fondo); color:#1d2733; }
   header { background:var(--azul); color:#fff; padding:18px 24px; }
   header h1 { margin:0; font-size:22px; }
   header p { margin:4px 0 0; opacity:.85; font-size:14px; }
-  main { max-width:760px; margin:24px auto; padding:0 16px; display:grid; gap:18px; }
+  main { max-width:780px; margin:24px auto; padding:0 16px; display:grid; gap:18px; }
   section { background:#fff; border-radius:10px; padding:20px 22px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
   h2 { margin:0 0 4px; font-size:18px; }
   .ayuda { color:var(--gris); font-size:14px; margin:0 0 14px; }
-  .fila { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .fila { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0; }
   button { font:inherit; font-size:15px; padding:10px 16px; border-radius:8px; border:1px solid var(--azul);
            background:#fff; color:var(--azul); cursor:pointer; min-height:44px; }
   button.principal { background:var(--azul); color:#fff; }
+  button.si { border-color:var(--ok); color:var(--ok); } button.no { border-color:var(--mal); color:var(--mal); }
+  button.elegido { color:#fff; } button.si.elegido { background:var(--ok); } button.no.elegido { background:var(--mal); }
   button:disabled { opacity:.45; cursor:not-allowed; }
   button:focus-visible, select:focus-visible { outline:3px solid #f0a500; outline-offset:2px; }
   select { font:inherit; font-size:15px; padding:9px; border-radius:8px; border:1px solid #c3ccd6; min-width:260px; max-width:100%; }
   label { font-size:14px; color:var(--gris); }
-  .medidor { height:22px; background:#e6eaf0; border-radius:11px; overflow:hidden; margin:14px 0 6px; }
+  .medidor { height:22px; background:#e6eaf0; border-radius:11px; overflow:hidden; margin:12px 0 4px; }
   .medidor > div { height:100%; width:0; background:linear-gradient(90deg,#43a047,#fbc02d 70%,#e53935); transition:width .06s linear; }
-  .estado { font-size:14px; margin-top:8px; min-height:20px; }
-  .estado.ok { color:var(--ok); } .estado.mal { color:var(--mal); }
-  ol { margin:8px 0 0 18px; padding:0; color:var(--gris); font-size:14px; } li { margin:4px 0; }
-  audio { width:100%; margin-top:12px; }
+  .estado { font-size:14px; margin:8px 0 0; min-height:20px; }
+  .ok { color:var(--ok); } .mal { color:var(--mal); } .aviso { color:var(--aviso); }
+  .prueba { border-top:1px solid #e6eaf0; padding-top:12px; margin-top:12px; }
+  .prueba:first-of-type { border-top:0; padding-top:0; margin-top:0; }
+  .tono { display:grid; grid-template-columns: 170px 1fr; gap:8px; align-items:center; margin:8px 0; }
+  ul.res { margin:8px 0 0; padding-left:20px; } ul.res li { margin:5px 0; }
+  #veredicto { font-size:20px; font-weight:bold; margin:4px 0 8px; }
+  textarea { width:100%; font:inherit; font-size:14px; padding:10px; border-radius:8px; border:1px solid #c3ccd6; min-height:70px; }
+  audio { width:100%; margin-top:10px; }
+  @media (max-width:520px){ .tono { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Probador de diademas</h1>
-  <p>Prueba el audio (oído izquierdo y derecho) y el micrófono. Conecta la diadema antes de empezar.</p>
+  <p>Conecta la diadema, sigue los pasos y al final copia el diagnóstico a la hoja «Equipos en oficina».</p>
 </header>
 <main>
 
-<section aria-labelledby="t-audio">
-  <h2 id="t-audio">1. Audio</h2>
-  <p class="ayuda">Ponte la diadema y pulsa cada botón. El tono debe sonar solo en el oído indicado, claro y sin cortes. Si suena en los parlantes del PC, cambia la salida de sonido de Windows a la diadema.</p>
+<section aria-labelledby="t1">
+  <h2 id="t1">1. Conectar la diadema</h2>
+  <p class="ayuda">Pulsa el botón y permite el micrófono cuando el navegador lo pida. La página busca la diadema sola.</p>
+  <div class="fila"><button class="principal" id="activar">Empezar</button></div>
   <div class="fila">
-    <button data-lado="-1">◀ Oído izquierdo</button>
-    <button data-lado="1">Oído derecho ▶</button>
-    <button data-lado="0">Ambos oídos</button>
+    <label for="entrada">Micrófono:</label><select id="entrada" disabled><option>—</option></select>
   </div>
+  <div class="fila" id="filaSalida" hidden>
+    <label for="salida">Salida de audio:</label><select id="salida"></select>
+  </div>
+  <p class="estado" id="estadoDisp" aria-live="polite"></p>
+</section>
+
+<section aria-labelledby="t2">
+  <h2 id="t2">2. Audio (oídos)</h2>
+  <p class="ayuda">Ponte la diadema. Pulsa cada tono y responde si lo escuchaste bien <b>solo en ese oído</b>.</p>
+  <div class="tono" data-prueba="izq"><button data-lado="-1">◀ Tono oído izquierdo</button>
+    <span class="fila"><button class="si" data-r="bien">Se oye bien</button><button class="no" data-r="no">No se oye</button><button class="no" data-r="ruido">Con ruido o cortes</button><button class="no" data-r="otro">Suena en el otro oído</button></span></div>
+  <div class="tono" data-prueba="der"><button data-lado="1">Tono oído derecho ▶</button>
+    <span class="fila"><button class="si" data-r="bien">Se oye bien</button><button class="no" data-r="no">No se oye</button><button class="no" data-r="ruido">Con ruido o cortes</button><button class="no" data-r="otro">Suena en el otro oído</button></span></div>
   <p class="estado" id="estadoAudio" aria-live="polite"></p>
 </section>
 
-<section aria-labelledby="t-mic">
-  <h2 id="t-mic">2. Micrófono</h2>
-  <p class="ayuda">Activa el micrófono, elige la diadema en la lista y habla: la barra debe moverse. Luego graba 5 segundos y escúchalo.</p>
-  <div class="fila">
-    <button class="principal" id="activar">Activar micrófono</button>
-    <label for="entrada">Micrófono:</label>
-    <select id="entrada" disabled><option>Primero activa el micrófono</option></select>
-  </div>
+<section aria-labelledby="t3">
+  <h2 id="t3">3. Micrófono</h2>
   <div class="medidor" role="meter" aria-label="Volumen del micrófono" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="medidor"><div id="barra"></div></div>
-  <p class="estado" id="estadoMic" aria-live="polite"></p>
-  <div class="fila">
-    <button id="grabar" disabled>● Grabar 5 segundos</button>
+
+  <div class="prueba">
+    <p class="ayuda"><b>a) Silencio (3 s).</b> Quédate en silencio: mide el ruido de fondo del micrófono.</p>
+    <button id="pSilencio" disabled>Medir silencio</button>
+    <p class="estado" id="rSilencio" aria-live="polite"></p>
   </div>
-  <audio id="reproductor" controls hidden></audio>
+  <div class="prueba">
+    <p class="ayuda"><b>b) Voz (6 s).</b> Cuenta en voz alta del 1 al 10, como en una llamada. Luego escucha la grabación.</p>
+    <button id="pVoz" disabled>Grabar voz</button>
+    <p class="estado" id="rVoz" aria-live="polite"></p>
+    <audio id="reproductor" controls hidden></audio>
+    <div class="fila" id="preguntaVoz" hidden>
+      <span>¿La grabación se oye clara?</span>
+      <button class="si" data-voz="bien">Sí, clara</button><button class="no" data-voz="mal">No (ruido, robótica o cortada)</button>
+    </div>
+  </div>
+  <div class="prueba">
+    <p class="ayuda"><b>c) Cable (8 s).</b> Sigue hablando mientras doblas y mueves el cable cerca del conector y de la diadema: detecta falsos contactos.</p>
+    <button id="pCable" disabled>Probar cable</button>
+    <p class="estado" id="rCable" aria-live="polite"></p>
+  </div>
 </section>
 
-<section aria-labelledby="t-res">
-  <h2 id="t-res">Cómo anotar el resultado</h2>
-  <ol>
-    <li><b>Funciona:</b> el tono suena en cada oído, la barra se mueve al hablar y la grabación se oye clara.</li>
-    <li><b>No funciona:</b> anota la falla: «no suena el izquierdo», «micrófono no capta», «se escucha con ruido», «falso contacto» (se corta al mover el cable).</li>
-    <li>Mientras pruebas, mueve el cable cerca del conector y de la vincha: si el sonido o la barra se cortan, es falso contacto.</li>
-  </ol>
+<section aria-labelledby="t4">
+  <h2 id="t4">4. Diagnóstico</h2>
+  <p id="veredicto" aria-live="polite">Completa las pruebas.</p>
+  <ul class="res" id="lista"></ul>
+  <p class="ayuda" style="margin-top:14px">Texto para pegar en «Falla encontrada»:</p>
+  <textarea id="texto" readonly></textarea>
+  <div class="fila"><button id="copiar">Copiar diagnóstico</button><button id="reiniciar">Probar otra diadema</button></div>
 </section>
 
 </main>
 <script>
-let ctx, stream, analizador, animacion, maxNivel = 0;
 const $ = id => document.getElementById(id);
-const contexto = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+let ctx, stream, analizador, animacion, sinkOk = 'setSinkId' in AudioContext.prototype;
+const R = { disp:null, izq:null, der:null, silencio:null, voz:null, vozOido:null, cable:null, desconexion:false };
+const contexto = () => (ctx ||= new AudioContext());
+const db = x => x > 0 ? 20 * Math.log10(x) : -120;
+const PAREC_DIADEMA = /headset|diadema|auricular|aud[ií]fono|usb|jabra|plantronics|poly|logitech|sennheiser|epos|bluetooth|hands-?free|h\d{3}|cascos?/i;
+const PAREC_PC = /realtek|array|integrad|internal|interno|built-?in|webcam|c[aá]mara|stereo mix|mezcla/i;
+const marca = (el, cls, txt) => { el.className = 'estado ' + cls; el.textContent = txt; };
 
-// Audio: tono de 1,5 s en el oído pedido
+// ---------- 1. Dispositivos ----------
+async function abrirMic(deviceId) {
+  if (stream) stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  cancelAnimationFrame(animacion);
+  // sin filtros del navegador: así se oye y se mide el micrófono tal como es
+  stream = await navigator.mediaDevices.getUserMedia({ audio: {
+    deviceId: deviceId ? { exact: deviceId } : undefined,
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const pista = stream.getAudioTracks()[0];
+  pista.onended = () => { R.desconexion = true; marca($('estadoDisp'), 'mal', 'El micrófono se desconectó. Si fue al mover el cable: falso contacto.'); actualizar(); };
+  const c = contexto(); await c.resume();
+  analizador = c.createAnalyser(); analizador.fftSize = 1024;
+  c.createMediaStreamSource(stream).connect(analizador);
+  medidor();
+  return pista;
+}
+
+async function listar() {
+  const todos = await navigator.mediaDevices.enumerateDevices();
+  return { ent: todos.filter(d => d.kind === 'audioinput' && d.deviceId !== 'communications'),
+           sal: todos.filter(d => d.kind === 'audiooutput' && d.deviceId !== 'communications') };
+}
+const elegir = lista => lista.find(d => PAREC_DIADEMA.test(d.label) && !PAREC_PC.test(d.label)) || lista.find(d => d.deviceId === 'default') || lista[0];
+
+async function prepararDispositivos(preferido) {
+  let pista = await abrirMic(preferido);
+  const { ent, sal } = await listar();
+  if (!preferido) {
+    const d = elegir(ent);
+    if (d && d.deviceId !== pista.getSettings().deviceId && d.deviceId !== 'default') pista = await abrirMic(d.deviceId);
+  }
+  const actual = pista.getSettings().deviceId;
+  const sel = $('entrada'); sel.innerHTML = '';
+  ent.forEach(d => sel.add(new Option(d.label || 'Micrófono', d.deviceId, false, d.deviceId === actual)));
+  sel.disabled = false;
+  if (sinkOk && sal.length) {
+    const ss = $('salida'); ss.innerHTML = '';
+    const s = elegir(sal);
+    sal.forEach(d => ss.add(new Option(d.label || 'Salida', d.deviceId, false, s && d.deviceId === s.deviceId)));
+    $('filaSalida').hidden = false;
+    if (s) await ctx.setSinkId(s.deviceId === 'default' ? '' : s.deviceId).catch(() => {});
+  }
+  const nombre = pista.label;
+  const esDiadema = PAREC_DIADEMA.test(nombre) && !PAREC_PC.test(nombre);
+  const pareceMic = PAREC_PC.test(nombre);
+  R.disp = esDiadema ? 'ok' : pareceMic ? 'pc' : 'duda';
+  marca($('estadoDisp'), esDiadema ? 'ok' : 'aviso',
+    esDiadema ? 'Diadema detectada: ' + nombre
+    : pareceMic ? 'Ojo: el micrófono elegido parece el del computador (' + nombre + '). Si la diadema está conectada, elígela en la lista; si no aparece, el conector o el cable pueden estar dañados.'
+    : 'Micrófono en uso: ' + nombre + '. Confirma en la lista que sea la diadema.');
+  ['pSilencio','pVoz','pCable'].forEach(id => $(id).disabled = false);
+  actualizar();
+}
+
+$('activar').addEventListener('click', async () => {
+  try { await prepararDispositivos(); $('activar').textContent = 'Reconectar'; }
+  catch (e) {
+    marca($('estadoDisp'), 'mal', e.name === 'NotAllowedError'
+      ? 'El navegador no dio permiso al micrófono. Pulsa el candado de la barra de direcciones, permite el micrófono y vuelve a intentar.'
+      : e.name === 'NotFoundError' ? 'No se encontró ningún micrófono: la diadema no está conectada o el conector/cable no funciona.'
+      : 'No se pudo abrir el micrófono: ' + e.message);
+    if (e.name === 'NotFoundError') { R.disp = 'ninguno'; actualizar(); }
+  }
+});
+$('entrada').addEventListener('change', e => prepararDispositivos(e.target.value).catch(err => marca($('estadoDisp'), 'mal', 'No se pudo usar ese micrófono: ' + err.message)));
+$('salida').addEventListener('change', e => ctx && ctx.setSinkId(e.target.value === 'default' ? '' : e.target.value).catch(() => {}));
+navigator.mediaDevices.addEventListener?.('devicechange', async () => {
+  if (!stream) return;
+  const { ent } = await listar();
+  if (!ent.some(d => d.deviceId === stream.getAudioTracks()[0].getSettings().deviceId)) {
+    R.desconexion = true;
+    marca($('estadoDisp'), 'mal', 'La diadema se desconectó. Si fue al mover el cable: falso contacto.');
+    actualizar();
+  }
+});
+
+// ---------- 2. Audio ----------
 document.querySelectorAll('[data-lado]').forEach(b => b.addEventListener('click', async () => {
   const c = contexto(); await c.resume();
   const lado = Number(b.dataset.lado);
   const osc = c.createOscillator(), vol = c.createGain(), pan = c.createStereoPanner();
   osc.frequency.value = 440; pan.pan.value = lado;
-  vol.gain.setValueAtTime(0, c.currentTime);
-  vol.gain.linearRampToValueAtTime(0.25, c.currentTime + 0.05);
-  vol.gain.setValueAtTime(0.25, c.currentTime + 1.4);
-  vol.gain.linearRampToValueAtTime(0, c.currentTime + 1.5);
+  const t = c.currentTime;
+  vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(0.25, t + 0.05);
+  vol.gain.setValueAtTime(0.25, t + 1.4); vol.gain.linearRampToValueAtTime(0, t + 1.5);
   osc.connect(vol).connect(pan).connect(c.destination);
-  osc.start(); osc.stop(c.currentTime + 1.55);
-  $('estadoAudio').textContent = 'Sonando en: ' + (lado < 0 ? 'oído izquierdo' : lado > 0 ? 'oído derecho' : 'ambos oídos');
+  osc.start(); osc.stop(t + 1.55);
+}));
+document.querySelectorAll('[data-prueba] [data-r]').forEach(b => b.addEventListener('click', () => {
+  const caja = b.closest('[data-prueba]');
+  caja.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('elegido', x === b));
+  R[caja.dataset.prueba] = b.dataset.r;
+  actualizar();
 }));
 
-// Micrófono
-async function abrirMic(deviceId) {
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  cancelAnimationFrame(animacion);
-  // sin filtros, para oír el micrófono tal como es
-  stream = await navigator.mediaDevices.getUserMedia({ audio: {
-    deviceId: deviceId ? { exact: deviceId } : undefined,
-    echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  const c = contexto(); await c.resume();
-  analizador = c.createAnalyser(); analizador.fftSize = 1024;
-  c.createMediaStreamSource(stream).connect(analizador);
-  maxNivel = 0; medir();
-  await listarEntradas(stream.getAudioTracks()[0].getSettings().deviceId);
-  $('grabar').disabled = false;
-  $('estadoMic').className = 'estado';
-  $('estadoMic').textContent = 'Micrófono activo: ' + stream.getAudioTracks()[0].label + '. Habla para ver la barra.';
-}
-
-async function listarEntradas(actual) {
-  const lista = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
-  const sel = $('entrada'); sel.innerHTML = '';
-  lista.forEach(d => sel.add(new Option(d.label || 'Micrófono', d.deviceId, false, d.deviceId === actual)));
-  sel.disabled = false;
-}
-
-function medir() {
+// ---------- 3. Micrófono: captura y análisis ----------
+function medidor() {
   const datos = new Float32Array(analizador.fftSize);
   analizador.getFloatTimeDomainData(datos);
   const rms = Math.sqrt(datos.reduce((s, v) => s + v * v, 0) / datos.length);
   const nivel = Math.min(100, Math.round(rms * 400));
-  maxNivel = Math.max(maxNivel, nivel);
   $('barra').style.width = nivel + '%';
   $('medidor').setAttribute('aria-valuenow', nivel);
-  animacion = requestAnimationFrame(medir);
+  animacion = requestAnimationFrame(medidor);
 }
 
-$('activar').addEventListener('click', async () => {
-  try { await abrirMic(); $('activar').textContent = 'Micrófono activado'; $('activar').disabled = true; }
-  catch (e) {
-    $('estadoMic').className = 'estado mal';
-    $('estadoMic').textContent = e.name === 'NotAllowedError'
-      ? 'El navegador no dio permiso. Pulsa el candado de la barra de direcciones y permite el micrófono.'
-      : e.name === 'NotFoundError' ? 'No se encontró ningún micrófono. Revisa que la diadema esté conectada.'
-      : 'No se pudo abrir el micrófono: ' + e.message;
+// Toma muestras cada 20 ms durante `ms`; devuelve RMS por tramo y picos
+function capturar(ms, boton, texto) {
+  return new Promise(res => {
+    const tramos = [], buf = new Float32Array(analizador.fftSize);
+    let recortes = 0, muestras = 0, pico = 0;
+    const fin = performance.now() + ms;
+    boton.disabled = true;
+    const iv = setInterval(() => {
+      analizador.getFloatTimeDomainData(buf);
+      let s = 0;
+      for (const v of buf) { const a = Math.abs(v); s += v * v; if (a > pico) pico = a; if (a > 0.98) recortes++; }
+      muestras += buf.length;
+      tramos.push(Math.sqrt(s / buf.length));
+      const falta = Math.ceil((fin - performance.now()) / 1000);
+      boton.textContent = texto + '… ' + Math.max(falta, 0);
+      if (performance.now() >= fin) { clearInterval(iv); res({ tramos, pico, recorte: recortes / muestras }); }
+    }, 20);
+  });
+}
+const mediana = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] || 0; };
+// cortes = silencio digital absoluto (≥120 ms) que interrumpe la voz: hay voz justo antes y justo después.
+// Si el micrófono ya da silencio absoluto cuando nadie habla (compuerta de ruido), no se puede distinguir: no se cuenta.
+const conCompuerta = () => R.silencio && R.silencio.piso <= -110;
+function cortes(tramos) {
+  if (conCompuerta()) return 0;
+  let n = 0, racha = 0, antes = 0;
+  for (const r of tramos.slice(10)) {
+    if (r < 1e-5) racha++;
+    else { if (racha >= 6 && antes > 0.01 && r > 0.01) n++; racha = 0; antes = r; }
   }
-});
-$('entrada').addEventListener('change', e => abrirMic(e.target.value).catch(err => {
-  $('estadoMic').className = 'estado mal'; $('estadoMic').textContent = 'No se pudo usar ese micrófono: ' + err.message;
-}));
+  return n;
+}
 
-$('grabar').addEventListener('click', () => {
+$('pSilencio').addEventListener('click', async () => {
+  const b = $('pSilencio');
+  const { tramos } = await capturar(3000, b, 'Silencio');
+  b.disabled = false; b.textContent = 'Medir silencio otra vez';
+  const piso = db(mediana(tramos));
+  const max = Math.max(...tramos);
+  if (max < 1e-6) { R.silencio = { estado:'muerto', piso }; marca($('rSilencio'), 'mal', 'El micrófono no entrega ninguna señal (silencio absoluto): está silenciado, dañado o desconectado.'); }
+  else if (piso > -40) { R.silencio = { estado:'ruido', piso }; marca($('rSilencio'), 'mal', `Mucho ruido de fondo (${piso.toFixed(0)} dB) aun en silencio: estática o interferencia. Revisa que no haya ruido en el lugar y repite.`); }
+  else { R.silencio = { estado:'ok', piso }; marca($('rSilencio'), 'ok', `Ruido de fondo normal (${piso.toFixed(0)} dB).`); }
+  actualizar();
+});
+
+$('pVoz').addEventListener('click', async () => {
+  const b = $('pVoz');
   const rec = new MediaRecorder(stream), partes = [];
   rec.ondataavailable = e => partes.push(e.data);
-  rec.onstop = () => {
-    const r = $('reproductor');
-    r.src = URL.createObjectURL(new Blob(partes, { type: rec.mimeType }));
-    r.hidden = false; r.play();
-    $('grabar').disabled = false; $('grabar').textContent = '● Grabar 5 segundos';
-    const est = $('estadoMic');
-    if (maxNivel < 3) { est.className = 'estado mal'; est.textContent = 'La barra casi no se movió: el micrófono no capta sonido (o está silenciado).'; }
-    else { est.className = 'estado ok'; est.textContent = 'Grabación lista: escúchala. Si se oye clara y sin cortes, el micrófono funciona.'; }
-  };
-  maxNivel = 0; rec.start();
-  $('grabar').disabled = true;
-  let s = 5; $('grabar').textContent = 'Grabando… ' + s;
-  const t = setInterval(() => { s--; if (s > 0) $('grabar').textContent = 'Grabando… ' + s; else { clearInterval(t); rec.stop(); } }, 1000);
+  rec.start();
+  const { tramos, pico, recorte } = await capturar(6000, b, 'Grabando');
+  rec.stop();
+  await new Promise(r => rec.onstop = r);
+  b.disabled = false; b.textContent = 'Grabar voz otra vez';
+  const r = $('reproductor');
+  r.src = URL.createObjectURL(new Blob(partes, { type: rec.mimeType }));
+  r.hidden = false; r.play().catch(() => {});
+  $('preguntaVoz').hidden = false;
+
+  const piso = R.silencio ? R.silencio.piso : db(Math.min(...tramos.filter(x => x > 0)) || 1e-6);
+  const fuertes = tramos.filter(x => db(x) > piso + 12);
+  const voz = fuertes.length ? db(mediana(fuertes)) : -120;
+  const nCortes = cortes(tramos);
+  const fallas = [];
+  if (fuertes.length < tramos.length * 0.1) fallas.push(['mal', 'no capta la voz']);
+  else if (voz < -42) fallas.push(['mal', `voz muy baja (${voz.toFixed(0)} dB)`]);
+  if (recorte > 0.003) fallas.push(['mal', 'voz saturada o distorsionada']);
+  if (nCortes >= 2) fallas.push(['mal', `se corta mientras hablas (${nCortes} cortes)`]);
+  R.voz = { fallas, voz, pico };
+  marca($('rVoz'), fallas.length ? 'mal' : 'ok', fallas.length
+    ? 'Problemas: ' + fallas.map(f => f[1]).join('; ') + '.'
+    : `Voz captada bien (nivel ${voz.toFixed(0)} dB). Escucha la grabación y responde.`);
+  actualizar();
 });
+document.querySelectorAll('[data-voz]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-voz]').forEach(x => x.classList.toggle('elegido', x === b));
+  R.vozOido = b.dataset.voz; actualizar();
+}));
+
+$('pCable').addEventListener('click', async () => {
+  const b = $('pCable');
+  const antes = R.desconexion;
+  const { tramos } = await capturar(8000, b, 'Mueve el cable');
+  b.disabled = false; b.textContent = 'Probar cable otra vez';
+  const nCortes = cortes(tramos);
+  // chasquidos: un pico fuerte y cortísimo (un solo tramo), muy por encima de lo que hay antes y después
+  let saltos = 0;
+  for (let i = 1; i < tramos.length - 1; i++)
+    if (tramos[i] > 0.4 && tramos[i] > tramos[i - 1] * 6 && tramos[i] > tramos[i + 1] * 6) saltos++;
+  const desconecto = R.desconexion && !antes;
+  const sinSenal = Math.max(...tramos) < 1e-6;
+  const fallas = [];
+  if (desconecto || sinSenal) fallas.push('se desconecta al mover el cable');
+  if (nCortes >= 2) fallas.push(`el sonido se corta al mover el cable (${nCortes} cortes)`);
+  if (saltos >= 3) fallas.push(`chasquidos al mover el cable (${saltos})`);
+  R.cable = fallas;
+  marca($('rCable'), fallas.length ? 'mal' : 'ok', fallas.length ? 'Falso contacto: ' + fallas.join('; ') + '.' : 'Sin cortes ni chasquidos al mover el cable.');
+  actualizar();
+});
+
+// ---------- 4. Diagnóstico ----------
+function actualizar() {
+  const items = [], fallas = [];
+  const add = (cls, txt, falla) => { items.push([cls, txt]); if (falla) fallas.push(falla); };
+  if (R.disp === 'ninguno') add('mal', 'No se detecta ningún micrófono.', 'no la reconoce el computador (conector o cable)');
+  else if (R.disp === 'pc') add('aviso', 'El micrófono elegido parece el del computador, no el de la diadema.', null);
+  else if (R.disp === 'ok') add('ok', 'La diadema se reconoce en el computador.', null);
+  if (R.desconexion) add('mal', 'Se desconectó durante la prueba.', 'se desconecta (falso contacto)');
+  const oido = (k, n) => {
+    const v = R[k]; if (!v) return;
+    if (v === 'bien') add('ok', `Oído ${n}: se oye bien.`, null);
+    else if (v === 'no') add('mal', `Oído ${n}: no se oye.`, `no suena el oído ${n}`);
+    else if (v === 'ruido') add('mal', `Oído ${n}: ruido o cortes.`, `oído ${n} con ruido o cortes`);
+    else add('mal', `Oído ${n}: el tono sale por el otro lado.`, `canales invertidos (oído ${n})`);
+  };
+  oido('izq', 'izquierdo'); oido('der', 'derecho');
+  if (R.silencio) {
+    if (R.silencio.estado === 'muerto') add('mal', 'Micrófono sin señal.', 'micrófono no capta (sin señal)');
+    else if (R.silencio.estado === 'ruido') add('mal', 'Micrófono con ruido de fondo alto.', 'micrófono con ruido o estática');
+    else add('ok', 'Ruido de fondo normal.', null);
+  }
+  if (R.voz) {
+    if (R.voz.fallas.length) R.voz.fallas.forEach(f => add('mal', 'Micrófono: ' + f[1] + '.', 'micrófono: ' + f[1]));
+    else add('ok', 'Micrófono capta bien la voz.', null);
+  }
+  if (R.vozOido === 'mal') add('mal', 'La grabación no se oye clara.', 'grabación con ruido, robótica o cortada');
+  else if (R.vozOido === 'bien') add('ok', 'La grabación se oye clara.', null);
+  if (R.cable) {
+    if (R.cable.length) R.cable.forEach(f => add('mal', 'Cable: ' + f + '.', f));
+    else add('ok', 'Cable sin falso contacto.', null);
+  }
+  $('lista').innerHTML = '';
+  items.forEach(([cls, t]) => { const li = document.createElement('li'); li.className = cls; li.textContent = t; $('lista').append(li); });
+
+  const pendientes = [];
+  if (!R.disp) pendientes.push('conectar');
+  if (!R.izq) pendientes.push('oído izquierdo'); if (!R.der) pendientes.push('oído derecho');
+  if (!R.silencio) pendientes.push('silencio'); if (!R.voz || !R.vozOido) pendientes.push('voz');
+  if (!R.cable) pendientes.push('cable');
+  const unicas = [...new Set(fallas)];
+  const v = $('veredicto');
+  if (unicas.length) { v.className = 'mal'; v.textContent = 'NO FUNCIONA BIEN'; }
+  else if (pendientes.length) { v.className = ''; v.textContent = 'Faltan pruebas: ' + pendientes.join(', ') + '.'; }
+  else { v.className = 'ok'; v.textContent = 'FUNCIONA BIEN'; }
+  $('texto').value = unicas.length ? unicas.join('; ') + '.' : pendientes.length ? '' : 'Funciona bien: audio en ambos oídos, micrófono y cable OK.';
+}
+
+$('copiar').addEventListener('click', async () => {
+  const t = $('texto').value; if (!t) return;
+  try { await navigator.clipboard.writeText(t); } catch { $('texto').select(); document.execCommand('copy'); }
+  $('copiar').textContent = 'Copiado ✓'; setTimeout(() => $('copiar').textContent = 'Copiar diagnóstico', 1500);
+});
+$('reiniciar').addEventListener('click', () => location.reload());
+actualizar();
 </script>
 </body>
 </html>
